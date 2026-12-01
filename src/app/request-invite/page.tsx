@@ -3,11 +3,13 @@ import { Check } from 'lucide-react'
 import { PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { InviteRequestForm } from '@/components/site/invite-request-form'
 import { PRICING } from '@/lib/site-content'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Request an invite | Benchtop',
-  description: 'Benchtop is in invitation-only beta. Tell us about your work and request an invitation.',
-}
+export const metadata: Metadata = pageMetadata({
+  title: 'Request an invite to the Benchtop beta',
+  description: 'Benchtop, food formulation software, is in invitation-only beta. Tell us about your work and request an invitation.',
+  path: '/request-invite',
+})
 
 export default function RequestInvitePage() {
   return (

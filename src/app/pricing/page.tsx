@@ -4,16 +4,20 @@ import { Check, KeyRound, PlusCircle, Sparkles } from 'lucide-react'
 import { InviteCta, PageIntro, SiteLayout, siteBtnPrimary, siteBtnSecondary } from '@/components/site/site-layout'
 import { FaqList } from '@/components/site/faq-list'
 import { AI_PLAN, FAQ_GROUPS, PLAN_INCLUDES, PRICING } from '@/lib/site-content'
+import { JsonLd } from '@/components/site/json-ld'
+import { pageMetadata, softwareApplicationJsonLd } from '@/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Pricing | Benchtop',
-  description: `One plan with every feature: $${PRICING.monthly}/month or $${PRICING.yearly}/year, with a ${PRICING.trialDays}-day free trial.`,
-}
+export const metadata: Metadata = pageMetadata({
+  title: `Pricing: food formulation software from $${PRICING.monthly}/month | Benchtop`,
+  description: `One plan with every feature: $${PRICING.monthly}/month or $${PRICING.yearly}/year, with a ${PRICING.trialDays}-day free trial and no card to start.`,
+  path: '/pricing',
+})
 
 export default function PricingPage() {
   const billingFaqs = FAQ_GROUPS.find(g => g.title === 'Pricing and billing')?.faqs ?? []
   return (
     <SiteLayout>
+      <JsonLd data={softwareApplicationJsonLd()} />
       <PageIntro
         eyebrow="Pricing"
         title="One plan. Every feature. No surprises."

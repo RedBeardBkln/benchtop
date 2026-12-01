@@ -18,7 +18,7 @@ export function SiteHome() {
             Formulas that finally add up.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-gray-600">
-            Benchtop is the R&amp;D workspace for food, beverage and supplement developers. Build recipes, see the
+            Benchtop is food formulation software for food, beverage and supplement developers. Build recipes, see the
             nutrition as you go, and walk away with a label-ready Nutrition Facts panel, the ingredient statement
             and the cost per serving.
           </p>

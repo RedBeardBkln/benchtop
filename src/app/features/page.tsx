@@ -3,11 +3,13 @@ import { Check } from 'lucide-react'
 import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { SiteIcon } from '@/components/site/site-icon'
 import { FEATURE_GROUPS } from '@/lib/site-content'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Features | Benchtop',
-  description: 'Formulations, live nutrition, Nutrition Facts panels, targets, an ingredient library with AI intake, costing, clients and an AI lab-mate.',
-}
+export const metadata: Metadata = pageMetadata({
+  title: 'Features: Nutrition Facts panels, costing and more | Benchtop',
+  description: 'Formulation, live nutrition, FDA-style Nutrition Facts panels and ingredient statements, nutrition targets, an ingredient library with AI intake, recipe costing, clients and an AI lab-mate.',
+  path: '/features',
+})
 
 export default function FeaturesPage() {
   return (

@@ -4,6 +4,7 @@ import { Toaster } from 'sonner'
 import { Providers } from '@/lib/providers'
 import { TooltipLayer } from '@/components/tooltip-layer'
 import { THEME_INIT_SCRIPT } from '@/lib/theme'
+import { SITE_NAME, SITE_URL } from '@/lib/seo'
 import './globals.css'
 
 const bricolage = Bricolage_Grotesque({
@@ -18,8 +19,12 @@ const dmMono = DM_Mono({
 })
 
 export const metadata: Metadata = {
+  // Resolves relative canonical and Open Graph URLs; always production (see lib/seo.ts)
+  metadataBase: new URL(SITE_URL),
   title: 'Benchtop — Food formulation R&D',
   description: 'Formulation R&D workspace',
+  openGraph: { siteName: SITE_NAME, type: 'website', locale: 'en_US' },
+  twitter: { card: 'summary_large_image' },
   appleWebApp: {
     capable: true,
     title: 'Benchtop',

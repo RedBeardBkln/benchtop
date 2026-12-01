@@ -64,6 +64,8 @@ export async function middleware(request: NextRequest) {
     || pathname.startsWith('/icons/')
     || pathname === '/apple-icon'
     || pathname === '/icon'
+    // The share image crawlers fetch for link previews (app/opengraph-image.tsx)
+    || pathname.startsWith('/opengraph-image')
 
   if (!user && !isLoginRoute && !isPublicRoute && !isPublicAsset) {
     if (pathname.startsWith('/api/')) {

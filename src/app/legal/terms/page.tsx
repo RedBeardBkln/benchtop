@@ -4,8 +4,13 @@ import {
   LEGAL_CONTACT_EMAIL, LEGAL_ENTITY_NAME, LEGAL_JURISDICTION, TERMS_EFFECTIVE_DATE, TERMS_VERSION,
 } from '@/lib/legal'
 import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = { title: 'Terms of Service | Benchtop' }
+export const metadata: Metadata = pageMetadata({
+  title: 'Terms of Service | Benchtop',
+  description: 'The terms for using Benchtop, including subscriptions, free trials, your data and acceptable use.',
+  path: '/legal/terms',
+})
 
 export default function TermsPage() {
   return (

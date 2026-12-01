@@ -3,15 +3,19 @@ import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { FaqList } from '@/components/site/faq-list'
 import { FAQ_GROUPS } from '@/lib/site-content'
 import { LEGAL_CONTACT_EMAIL } from '@/lib/legal'
+import { JsonLd } from '@/components/site/json-ld'
+import { faqPageJsonLd, pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'FAQ | Benchtop',
-  description: 'Answers about the Benchtop beta, pricing, your data and how Benchtop works.',
-}
+export const metadata: Metadata = pageMetadata({
+  title: 'Food formulation software FAQ | Benchtop',
+  description: 'Answers about Benchtop: who it’s for, the beta, pricing and AI, how your formulation data is protected, and how it works.',
+  path: '/faq',
+})
 
 export default function FaqPage() {
   return (
     <SiteLayout>
+      <JsonLd data={faqPageJsonLd()} />
       <PageIntro
         eyebrow="FAQ"
         title="Questions, answered."

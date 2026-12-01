@@ -3,11 +3,13 @@ import Link from 'next/link'
 import { Building2, Cookie, CreditCard, Download, KeyRound, Lock, ShieldCheck, Sparkles } from 'lucide-react'
 import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { LEGAL_CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE } from '@/lib/legal'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Privacy & security | Benchtop',
+export const metadata: Metadata = pageMetadata({
+  title: 'Privacy and security for your formulations | Benchtop',
   description: 'How Benchtop protects your formulations and your clients’ data: private workspaces, no selling or sharing, and full export and deletion.',
-}
+  path: '/trust',
+})
 
 const PRINCIPLES = [
   {

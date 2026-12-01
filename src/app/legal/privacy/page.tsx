@@ -3,8 +3,13 @@ import { LegalLayout } from '@/components/legal/legal-layout'
 import {
   LEGAL_CONTACT_EMAIL, LEGAL_ENTITY_NAME, PRIVACY_EFFECTIVE_DATE, PRIVACY_VERSION,
 } from '@/lib/legal'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = { title: 'Privacy Policy | Benchtop' }
+export const metadata: Metadata = pageMetadata({
+  title: 'Privacy Policy | Benchtop',
+  description: 'How Benchtop collects, uses and protects personal information and formulation data.',
+  path: '/legal/privacy',
+})
 
 export default function PrivacyPage() {
   return (
