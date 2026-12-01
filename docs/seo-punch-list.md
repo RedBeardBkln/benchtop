@@ -6,11 +6,11 @@ Ground rule: the Trust page promises "no third-party analytics", so no Google An
 
 ## This week (quick wins)
 
-- [ ] **1. Verify Google Search Console and Bing Webmaster Tools by DNS, then submit the sitemap.** Needs DNS access (user). Sitemap: https://benchtop.solutions/sitemap.xml. In Bing, use "Import from Google Search Console" once Google is verified.
+- [x] **1. Verify Google Search Console and Bing Webmaster Tools by DNS, then submit the sitemap.** Needs DNS access (user). Sitemap: https://benchtop.solutions/sitemap.xml. In Bing, use "Import from Google Search Console" once Google is verified.
 - [x] **2. `metadataBase`, canonical tags, Open Graph and Twitter tags, and a share image.** (`src/lib/seo.ts`, `src/app/opengraph-image.tsx`)
 - [x] **3. Keyword-led page titles and descriptions** for home, features, pricing, FAQ, trust, request invite and legal pages. The homepage intro now says "food formulation software". The H1 ("Formulas that finally add up.") is kept as is.
 - [x] **4. Structured data:** `Organization` + `WebSite` + `SoftwareApplication` on the home page, `SoftwareApplication` on pricing, `FAQPage` on the FAQ. No ratings until real reviews exist.
-- [ ] **5. Claim review-site listings:** G2, Capterra (also covers GetApp and Software Advice), SourceForge, Product Hunt (plan a launch day), AlternativeTo, SaaSHub. Use one consistent one-sentence description everywhere. When the profiles exist, add their URLs to `ORGANIZATION_SAME_AS` in `src/lib/seo.ts`.
+- [ ] **5. Claim review-site listings** (copy ready in `docs/listing-copy.md`): G2, Capterra (also covers GetApp and Software Advice), SourceForge, Product Hunt (plan a launch day), AlternativeTo, SaaSHub. Use one consistent one-sentence description everywhere. When the profiles exist, add their URLs to `ORGANIZATION_SAME_AS` in `src/lib/seo.ts`.
 
 ## This quarter (strategic)
 
