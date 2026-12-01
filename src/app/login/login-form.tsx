@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
+import { PasswordInput } from '@/components/password-input'
 import { safeNextPath } from '@/lib/auth/next-path'
 
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -79,7 +80,9 @@ export default function LoginForm({ googleSignIn }: { googleSignIn: boolean }) {
       <div className="mb-6">
         <div className="-mx-8 -mt-8 mb-6 rounded-t-lg bg-lcd-300 px-8 py-7 shadow-[inset_0_2px_0_rgba(22,32,14,.12),inset_0_0_24px_rgba(111,140,18,.35)]">
           <h1 className="text-ink-900">
-            <Logo variant="wordmark" height={36} />
+            <Link href="/" aria-label="Benchtop home" className="inline-block rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-900">
+              <Logo variant="wordmark" height={36} />
+            </Link>
           </h1>
           <p className="font-mono text-xs uppercase tracking-[0.08em] text-ink-700 mt-3">Formulation, from bench to label.</p>
         </div>
@@ -152,15 +155,12 @@ export default function LoginForm({ googleSignIn }: { googleSignIn: boolean }) {
               Forgot password?
             </Link>
           </div>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm
-                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
 

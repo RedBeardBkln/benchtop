@@ -9,6 +9,7 @@ import { PASSWORD_MIN_LENGTH } from '@/lib/account-schemas'
 import { readErrorMessage } from '@/lib/utils'
 import { btnPrimary, btnSecondary, Card, Field, formatDate, inputCls, Notice } from './ui'
 import { Term } from '@/components/term'
+import { PasswordInput } from '@/components/password-input'
 
 export function AccountSettings({
   email,
@@ -127,10 +128,10 @@ export function AccountSettings({
       <Card tour="settings-account-password" title="Password">
         <form onSubmit={changePassword} className="space-y-3 max-w-lg">
           <Field label="New password" htmlFor="newPassword" hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
-            <input id="newPassword" type="password" required minLength={PASSWORD_MIN_LENGTH} value={password} onChange={e => setPassword(e.target.value)} className={inputCls} autoComplete="new-password" />
+            <PasswordInput id="newPassword" required minLength={PASSWORD_MIN_LENGTH} value={password} onChange={e => setPassword(e.target.value)} className={inputCls} autoComplete="new-password" />
           </Field>
           <Field label="Confirm new password" htmlFor="confirmPassword">
-            <input id="confirmPassword" type="password" required value={confirm} onChange={e => setConfirm(e.target.value)} className={inputCls} autoComplete="new-password" />
+            <PasswordInput id="confirmPassword" required value={confirm} onChange={e => setConfirm(e.target.value)} className={inputCls} autoComplete="new-password" />
           </Field>
           <button type="submit" disabled={savingPw} className={btnPrimary}
             data-tip="Changes your password straight away. Use the new one next time you sign in.">

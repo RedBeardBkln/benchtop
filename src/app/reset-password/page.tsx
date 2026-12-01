@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
+import { PasswordInput } from '@/components/password-input'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
@@ -50,15 +51,12 @@ export default function ResetPasswordPage() {
             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
               New password
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               required
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm
-                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
@@ -66,15 +64,12 @@ export default function ResetPasswordPage() {
             <label htmlFor="confirm" className="block text-sm font-medium text-gray-700 mb-1">
               Confirm password
             </label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
               required
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm
-                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 

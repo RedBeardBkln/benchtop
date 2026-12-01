@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { PASSWORD_MIN_LENGTH } from '@/lib/account-schemas'
 import { btnPrimary, Field, inputCls } from '@/components/settings/ui'
+import { PasswordInput } from '@/components/password-input'
 
 // `teamName` is set for an invitation to join an existing team: no company is asked for, and the
 // new member goes straight to the projects list instead of the billing page.
@@ -65,10 +66,10 @@ export function InviteForm({ token, email, teamName }: { token: string; email: s
         </Field>
       )}
       <Field label="Password" htmlFor="password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
-        <input id="password" type="password" required minLength={PASSWORD_MIN_LENGTH} value={password} onChange={e => setPassword(e.target.value)} className={inputCls} autoComplete="new-password" />
+        <PasswordInput id="password" required minLength={PASSWORD_MIN_LENGTH} value={password} onChange={e => setPassword(e.target.value)} className={inputCls} autoComplete="new-password" />
       </Field>
       <Field label="Confirm password" htmlFor="confirm">
-        <input id="confirm" type="password" required value={confirm} onChange={e => setConfirm(e.target.value)} className={inputCls} autoComplete="new-password" />
+        <PasswordInput id="confirm" required value={confirm} onChange={e => setConfirm(e.target.value)} className={inputCls} autoComplete="new-password" />
       </Field>
 
       <label className="flex items-start gap-2 text-sm text-gray-700">
