@@ -800,7 +800,7 @@ export const formulations: HelpSection = {
     },
     {
       q: 'How is “servings per container” worked out?',
-      a: 'The finished weight (after the process losses on the Process tab) divided by the serving size, rounded the FDA way. With no process losses that’s simply the batch weight.',
+      a: 'By default the whole batch is one container: the finished weight (after the process losses on the Process tab) divided by the serving size, rounded the FDA way. When the package holds fewer servings than the batch makes, such as single bars or 2-packs from a batch of 40, type the number in **Servings per container** at the top of the panel builder (or click `1` or `2`). The amounts per serving don’t change; only the servings line does. `Use whole batch` goes back to the batch count. It’s saved with each panel.',
     },
     {
       q: 'How do I set the household measure, like “1 container (150g)”?',

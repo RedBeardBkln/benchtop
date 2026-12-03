@@ -143,6 +143,8 @@ export function NfpDialog({
   const [customIngredientText, setCustomIngredientText] = useState<string | null>(null)
   // null until the user types one (or a saved panel is restored), so the default applies
   const [householdEdit, setHouseholdEdit] = useState<string | null>(null)
+  // Servings in one package, as typed; null = the whole batch is one container
+  const [servingsEdit, setServingsEdit] = useState<string | null>(null)
   const [proteinDv, setProteinDv] = useState(false)
   const [pdcaasText, setPdcaasText] = useState('')
 
@@ -169,11 +171,15 @@ export function NfpDialog({
 
   const usePerServing = !!servingSizeG
 
-  // Per-serving values are on the finished (after-loss) basis, so the servings count is too
-  const servingsPerContainer =
+  // Per-serving values are on the finished (after-loss) basis, so the batch's servings count is too
+  const batchServings =
     servingSizeG && servingSizeG > 0 && finishedWeightG > 0
       ? finishedWeightG / servingSizeG
       : undefined
+  // The package may hold fewer servings than the batch makes (a batch of 40 bars sold in 2-packs)
+  const typedServings = servingsEdit != null && servingsEdit.trim() !== '' ? Number(servingsEdit) : null
+  const servingsValid = typedServings == null || (Number.isFinite(typedServings) && typedServings > 0 && typedServings <= 100000)
+  const servingsPerContainer = typedServings != null && servingsValid ? typedServings : batchServings
   const householdMeasure = householdEdit ?? defaultHouseholdMeasure(servingsPerContainer)
   const pdcaasValue = pdcaasText.trim() === '' ? null : Number(pdcaasText)
   const pdcaasValid = pdcaasValue != null && Number.isFinite(pdcaasValue) && pdcaasValue >= 0 && pdcaasValue <= 1
@@ -241,6 +247,7 @@ export function NfpDialog({
     includeAllergen, allergenText, includeIngredients, ingredientText,
     ingredientItems: statementItems, ingredientCustomText: customIngredientText !== null, layout,
     householdMeasure: householdEdit ?? undefined,
+    servingsPerContainer: typedServings != null && servingsValid ? typedServings : undefined,
     proteinDv,
     pdcaas: pdcaasValid ? pdcaasValue! : undefined,
   })
@@ -249,6 +256,7 @@ export function NfpDialog({
     setHideZeros(o.hideZeros)
     setLayout(o.layout)
     setHouseholdEdit(o.householdMeasure ?? null)
+    setServingsEdit(o.servingsPerContainer != null ? String(o.servingsPerContainer) : null)
     setProteinDv(o.proteinDv)
     setPdcaasText(o.pdcaas != null ? String(o.pdcaas) : '')
     setShowExtras(o.showExtras)
@@ -413,6 +421,66 @@ export function NfpDialog({
         <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 p-4 sm:p-6">
           {/* Left: options — scrollable independently so the preview is never inside an overflow container */}
           <div className="flex-1 space-y-5 min-w-0 overflow-y-auto max-h-[80vh] pr-1 print:hidden">
+
+            {/* Servings per container: the whole batch unless the package holds fewer */}
+            {servingSizeG ? (
+              <div>
+                <label htmlFor="nfp-servings" className="block text-xs font-medium text-gray-600 mb-2">
+                  <Term tip="How many servings are in the package this label goes on. The batch may make many more; a label for a single bar or a 2-pack shows 1 or 2 (21 CFR 101.9(b)(8)). Per-serving amounts don’t change.">Servings per container</Term>
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="nfp-servings"
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    value={servingsEdit ?? ''}
+                    onChange={e => setServingsEdit(e.target.value)}
+                    placeholder={batchServings != null ? `${Number(batchServings.toPrecision(4))} (whole batch)` : 'e.g. 1'}
+                    aria-invalid={!servingsValid}
+                    data-tip="Servings in one package. Leave blank to treat the whole batch as one container."
+                    className={`w-40 px-3 py-1.5 text-sm border rounded-md bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      servingsValid ? 'border-gray-200' : 'border-red-300'
+                    }`}
+                  />
+                  {[1, 2].map(n => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setServingsEdit(String(n))}
+                      data-tip={`Labels a package that holds ${n === 1 ? 'a single serving' : `${n} servings`}.`}
+                      className={`px-2.5 py-1 text-xs border rounded-md transition-colors ${
+                        typedServings === n ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  {servingsEdit != null && servingsEdit.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setServingsEdit(null)}
+                      data-tip="Goes back to the whole batch as one container."
+                      className="text-xs text-gray-500 hover:text-gray-700 hover:underline"
+                    >
+                      Use whole batch
+                    </button>
+                  )}
+                </div>
+                <p className={`text-xs mt-1 ${servingsValid ? 'text-gray-400' : 'text-red-500'}`}>
+                  {!servingsValid
+                    ? 'Enter a number of servings greater than 0.'
+                    : `Prints as “${liveModel.servingsText}”.${
+                        servingsPerContainer != null
+                          ? ` Package: ${Number(servingsPerContainer.toPrecision(4))} × ${Number(servingSizeG.toPrecision(4))} g = ${Number((servingsPerContainer * servingSizeG).toPrecision(5)).toLocaleString()} g.`
+                          : ''
+                      }${batchServings != null && typedServings != null && servingsValid
+                        ? ` The batch makes about ${Number(batchServings.toPrecision(4))}.`
+                        : ''}`}
+                </p>
+              </div>
+            ) : null}
 
             {/* Household measure, printed before the gram weight */}
             {servingSizeG ? (

@@ -217,6 +217,17 @@ describe('serving size and servings per container', () => {
     expect(nfpOptionsSchema.parse({ householdMeasure: '1 bar' }).householdMeasure).toBe('1 bar')
     expect(nfpOptionsSchema.parse({}).householdMeasure).toBeUndefined()
   })
+
+  it('keeps a typed servings per container with a saved panel’s options', () => {
+    expect(nfpOptionsSchema.parse({ servingsPerContainer: 2 }).servingsPerContainer).toBe(2)
+    expect(nfpOptionsSchema.parse({}).servingsPerContainer).toBeUndefined()
+    expect(() => nfpOptionsSchema.parse({ servingsPerContainer: 0 })).toThrow()
+  })
+
+  it('prints a package’s own servings, not the batch’s', () => {
+    expect(build({ servingSizeG: 50, servingsPerContainer: 2 }).servingsText).toBe('2 servings per container')
+    expect(build({ servingSizeG: 50, servingsPerContainer: 1 }).servingsText).toBe('1 serving per container')
+  })
 })
 
 describe('protein %DV', () => {

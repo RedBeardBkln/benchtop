@@ -108,6 +108,8 @@ export const nfpOptionsSchema = z.object({
   layout: z.enum(NFP_LAYOUTS).default('standard'),
   // Common household measure printed before the gram weight, e.g. "1 container", "2/3 cup"; absent = the default
   householdMeasure: str(120).optional(),
+  // Servings in one package when it isn't the whole batch (a batch of 40 bars packed in 2s); absent = the batch
+  servingsPerContainer: z.number().positive().max(100000).optional(),
   // %DV for protein (voluntary unless a protein claim is made), from protein corrected by its PDCAAS
   proteinDv: z.boolean().default(false),
   pdcaas: z.number().min(0).max(1).optional(),
