@@ -388,3 +388,65 @@ input[type='radio'] {
   background-size: 28px 44px;
   box-shadow: inset 0 2px 10px rgb(22 32 14 / 0.18), 4px 4px 0 var(--color-ink-900);
 }
+
+/* BeakerLoader (components/beaker-loader.tsx): fills to the brim over --beaker-fill, then
+   overflows for as long as the wait lasts. */
+.beaker-loader .beaker-liquid,
+.beaker-loader .beaker-crown,
+.beaker-loader .beaker-drip {
+  fill: var(--color-lcd-400);
+}
+.beaker-loader .beaker-liquid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.05);
+  /* Steady, easing off just before the brim */
+  animation: beaker-fill var(--beaker-fill, 12s) cubic-bezier(0.3, 0.3, 0.45, 1) forwards;
+}
+.beaker-loader .beaker-bubble,
+.beaker-loader .beaker-drip {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.beaker-loader .beaker-bubble {
+  fill: var(--color-paper-50);
+  opacity: 0;
+  animation: beaker-bubble 1.8s ease-in infinite;
+}
+.beaker-loader .beaker-bubble-2 { animation-delay: 0.6s; }
+.beaker-loader .beaker-bubble-3 { animation-delay: 1.2s; }
+.beaker-loader .beaker-crown {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  animation: beaker-crown 0.5s ease-out var(--beaker-fill, 12s) forwards;
+}
+.beaker-loader .beaker-drip {
+  opacity: 0;
+  animation: beaker-drip 1.5s ease-in calc(var(--beaker-fill, 12s) + 0.3s) infinite;
+}
+.beaker-loader .beaker-drip-2 {
+  animation-delay: calc(var(--beaker-fill, 12s) + 1s);
+}
+@keyframes beaker-fill {
+  to { transform: scaleY(1); }
+}
+@keyframes beaker-bubble {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translateY(-12px); opacity: 0; }
+}
+@keyframes beaker-crown {
+  to { transform: scaleY(1); }
+}
+@keyframes beaker-drip {
+  0% { transform: translateY(0) scale(0.6); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(17px) scale(1.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beaker-loader .beaker-liquid { animation: none; transform: scaleY(0.55); }
+  .beaker-loader .beaker-bubble,
+  .beaker-loader .beaker-crown,
+  .beaker-loader .beaker-drip { animation: none; opacity: 0; }
+}

@@ -16,6 +16,7 @@ import { categoryPath } from '@/lib/ingredient-categories'
 import { UsdaSearchDialog } from '@/components/ingredients/usda-search-dialog'
 import { MANUAL_NUTRIENTS, NewLibraryIngredientPanel } from '@/components/formulations/new-library-ingredient-panel'
 import { Term } from '@/components/term'
+import { BeakerLoader } from '@/components/beaker-loader'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -640,7 +641,7 @@ function DeckLinkCard({
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-violet-600 text-white rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
                 >
                   {ls.isFetchingUrl
-                    ? <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                    ? <BeakerLoader size={13} />
                     : <Sparkles size={11} />
                   }
                   Fetch
@@ -732,7 +733,7 @@ function DeckLinkCard({
             </label>
             {ls.isParsingDoc && (
               <div className="flex items-center gap-2 text-xs text-gray-400">
-                <div className="w-3.5 h-3.5 border-2 border-gray-200 border-t-violet-400 rounded-full animate-spin" />
+                <BeakerLoader size={16} />
                 Parsing document with AI…
               </div>
             )}
@@ -1665,7 +1666,7 @@ export function ReverseWizard({
               data-tip={ls.customUrl ? TIP.fetch : 'Paste a URL first.'}
               disabled={!ls.customUrl || ls.isFetchingUrl}
               className="flex items-center gap-1 px-3 sm:px-2 py-2 sm:py-1 text-xs bg-violet-600 text-white rounded hover:bg-violet-700 disabled:opacity-50 transition-colors">
-              {ls.isFetchingUrl ? <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" /> : <Sparkles size={10} />}
+              {ls.isFetchingUrl ? <BeakerLoader size={12} /> : <Sparkles size={10} />}
               Fetch
             </button>
           </div>
@@ -2042,7 +2043,7 @@ export function ReverseWizard({
                                  rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
                     >
                       {isParsing
-                        ? <><div className="w-3.5 h-3.5 border border-white border-t-transparent rounded-full animate-spin" /> Parsing…</>
+                        ? <><BeakerLoader size={14} /> Parsing…</>
                         : <><Sparkles size={13} /> Parse with AI</>
                       }
                     </button>
@@ -2470,7 +2471,7 @@ export function ReverseWizard({
 
             {isResearching && (
               <div className="flex flex-col items-center py-16 gap-4 text-gray-400">
-                <div className="w-8 h-8 border-2 border-violet-200 border-t-violet-600 rounded-full animate-spin" />
+                <BeakerLoader size={56} fillSeconds={20} className="text-gray-700" />
                 <p className="text-sm">Claude is analyzing the product profile…</p>
               </div>
             )}

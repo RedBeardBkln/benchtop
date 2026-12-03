@@ -9,6 +9,7 @@ import { formatIngredientName } from '@/lib/ingredient-name'
 import { categoryOptions, subcategoryOptions, microCategoryOptions } from '@/lib/ingredient-categories'
 import { TaxonomyField, useTaxonomy } from '@/components/ingredients/taxonomy-field'
 import { Term } from '@/components/term'
+import { BeakerLoader } from '@/components/beaker-loader'
 
 // Nutrients offered for typing in by hand (per 100 g)
 export const MANUAL_NUTRIENTS = [
@@ -222,7 +223,7 @@ export function NewLibraryIngredientPanel({ rawName, onCreated, onLinkExisting, 
               isParsing ? 'border-violet-200 text-violet-400' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}>
               {isParsing
-                ? <div className="w-3 h-3 border border-violet-400 border-t-transparent rounded-full animate-spin" />
+                ? <BeakerLoader size={14} />
                 : <Upload size={12} />}
               {isParsing ? 'Reading…' : 'Fill from spec sheet'}
               <input

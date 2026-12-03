@@ -16,6 +16,7 @@ import {
 import { TaxonomyField, useTaxonomy } from './taxonomy-field'
 import type { IngredientListRow } from '@/lib/types'
 import { Term } from '@/components/term'
+import { BeakerLoader } from '@/components/beaker-loader'
 
 type IntakeItem = {
   id: string
@@ -245,7 +246,7 @@ export function LabIntake() {
             data-tip="Take or choose photos of container labels (up to 10 at a time). AI reads each name and amount and adds it to the list."
             className="flex items-center gap-1.5 px-3 py-2 text-sm border border-orange-200 rounded-md bg-white hover:bg-orange-50 text-orange-600 transition-colors"
           >
-            {photosReading > 0 ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
+            {photosReading > 0 ? <BeakerLoader size={16} /> : <Camera size={14} />}
             {photosReading > 0 ? `Reading ${photosReading} photo${photosReading === 1 ? '' : 's'}…` : 'Snap label'}
           </button>
           <input
@@ -313,7 +314,7 @@ export function LabIntake() {
               : 'AI gives each new item a standard name and category, rates its confidence and spots items already in your library.'}
             className="flex items-center gap-1.5 px-3 py-2 text-sm bg-violet-600 text-white rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
           >
-            {progress ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+            {progress ? <BeakerLoader size={16} fillSeconds={20} /> : <Sparkles size={14} />}
             {progress ? `Identifying ${progress.done}/${progress.total}…` : `Identify & categorize${pending.length ? ` (${pending.length})` : ''}`}
           </button>
           <button
@@ -559,7 +560,7 @@ function EditIntakeDialog({ item, onClose, onSaved }: { item: IntakeItem; onClos
                 : 'Asks AI to identify just this item now.'}
               className="flex items-center gap-1.5 px-3 py-2 text-sm border border-violet-200 text-violet-700 rounded-md hover:bg-violet-50 disabled:opacity-50"
             >
-              {reidentifying ? <Loader2 size={13} className="animate-spin" /> : identified ? <RotateCcw size={13} /> : <Sparkles size={13} />}
+              {reidentifying ? <BeakerLoader size={15} /> : identified ? <RotateCcw size={13} /> : <Sparkles size={13} />}
               {identified ? 'Re-identify' : 'Identify now'}
             </button>
             <div className="flex-1" />

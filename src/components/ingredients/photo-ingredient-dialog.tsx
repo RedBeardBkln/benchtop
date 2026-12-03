@@ -5,6 +5,7 @@ import { X, Camera, Loader2, Check, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { compressImage } from '@/lib/compress-image'
 import { Term } from '@/components/term'
+import { BeakerLoader } from '@/components/beaker-loader'
 
 type ParsedIngredient = {
   name: string
@@ -196,7 +197,7 @@ export function PhotoIngredientDialog({
         {/* Analyzing step */}
         {step === 'analyzing' && (
           <div className="px-5 py-12 flex flex-col items-center gap-4">
-            <Loader2 size={32} className="text-orange-500 animate-spin" />
+            <BeakerLoader size={56} className="text-gray-700" />
             <p className="text-sm text-gray-600">Reading photos with AI…</p>
             <p className="text-xs text-gray-400">This usually takes 5–10 seconds</p>
           </div>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, FileSpreadsheet, Loader2, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, FileSpreadsheet, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatDistanceToNow } from 'date-fns'
 import { readErrorMessage } from '@/lib/utils'
@@ -13,6 +13,7 @@ import type { ImportDraft } from '@/lib/formulation-import'
 import { ImportReview } from './import-review'
 import { IMPORTS_KEY, useImportDrafts } from './use-import-drafts'
 import { Term } from '@/components/term'
+import { BeakerLoader } from '@/components/beaker-loader'
 
 /**
  * Import an existing formulation from an Excel or CSV file: upload, pick the formulation if the
@@ -167,7 +168,7 @@ export function FormulationImport({ projectId, draftId, canEditLibrary, canCreat
         >
           {reading ? (
             <>
-              <Loader2 size={28} className="text-blue-500 animate-spin" />
+              <BeakerLoader size={56} fillSeconds={30} className="text-gray-700" />
               <span className="text-sm font-medium text-gray-700">Reading {reading}…</span>
               <span className="text-xs text-gray-500">This can take up to a minute for a large workbook.</span>
             </>
