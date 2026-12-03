@@ -132,36 +132,7 @@ export async function importUsdaIngredient(
   if (!apiKey) throw new Error('USDA_FDC_API_KEY not configured')
 
   // Fetch food from USDA
-  let fdcFood: Record<string, unknown>
-  const single = await fetch(`${FDC_BASE}/food/${fdcId}?api_key=${apiKey}`, { cache: 'no-store' })
-
-  if (single.ok) {
-    fdcFood = await single.json()
-  } else if (single.status === 404) {
-    const bulk = await fetch(`${FDC_BASE}/foods?api_key=${apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fdcIds: [fdcId] }),
-      cache: 'no-store',
-    })
-    if (bulk.ok) {
-      const items = await bulk.json() as unknown[]
-      if (Array.isArray(items) && items.length > 0) {
-        fdcFood = items[0] as Record<string, unknown>
-      } else if (opts.fallbackFood) {
-        fdcFood = { description: opts.fallbackFood.description, foodNutrients: opts.fallbackFood.foodNutrients ?? [] }
-      } else {
-        throw new Error(`fdcId ${fdcId} not found in USDA database`)
-      }
-    } else if (opts.fallbackFood) {
-      fdcFood = { description: opts.fallbackFood.description, foodNutrients: opts.fallbackFood.foodNutrients ?? [] }
-    } else {
-      throw new Error(`USDA bulk lookup failed for fdcId ${fdcId}`)
-    }
-  } else {
-    if (single.status === 429) throw new Error('USDA rate limit — try again in a minute')
-    throw new Error(`USDA returned ${single.status} for fdcId ${fdcId}`)
-  }
+  const fdcFood = await fetchFdcFood(fdcId, apiKey, opts.fallbackFood)
 
   // Build nutrient map
   const allNutrients = await database.select({ id: nutrients.id, fdcNutrientNumber: nutrients.fdcNutrientNumber }).from(nutrients)
@@ -223,4 +194,46 @@ export async function importUsdaIngredient(
     created: !repairId && !reusedExisting,
     sourceUrl,
   }
+}
+
+/**
+ * One food from USDA FoodData Central. Some foods 404 on GET /food/{id} even though search lists
+ * them; the bulk POST /foods often serves those, and failing that the search result's own nutrients.
+ */
+export async function fetchFdcFood(
+  fdcId: number,
+  apiKey: string,
+  fallbackFood?: { description: string; foodNutrients?: unknown[] },
+): Promise<Record<string, unknown>> {
+  let fdcFood: Record<string, unknown>
+  const single = await fetch(`${FDC_BASE}/food/${fdcId}?api_key=${apiKey}`, { cache: 'no-store' })
+
+  if (single.ok) {
+    fdcFood = await single.json()
+  } else if (single.status === 404) {
+    const bulk = await fetch(`${FDC_BASE}/foods?api_key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fdcIds: [fdcId] }),
+      cache: 'no-store',
+    })
+    if (bulk.ok) {
+      const items = await bulk.json() as unknown[]
+      if (Array.isArray(items) && items.length > 0) {
+        fdcFood = items[0] as Record<string, unknown>
+      } else if (fallbackFood) {
+        fdcFood = { description: fallbackFood.description, foodNutrients: fallbackFood.foodNutrients ?? [] }
+      } else {
+        throw new Error(`fdcId ${fdcId} not found in USDA database`)
+      }
+    } else if (fallbackFood) {
+      fdcFood = { description: fallbackFood.description, foodNutrients: fallbackFood.foodNutrients ?? [] }
+    } else {
+      throw new Error(`USDA bulk lookup failed for fdcId ${fdcId}`)
+    }
+  } else {
+    if (single.status === 429) throw new Error('USDA rate limit — try again in a minute')
+    throw new Error(`USDA returned ${single.status} for fdcId ${fdcId}`)
+  }
+  return fdcFood
 }

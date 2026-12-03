@@ -161,11 +161,12 @@ export const ingredients: HelpSection = {
             'Click `Save nutrients`.',
           ],
         },
-        { type: 'h', text: 'Reading values with AI: a product page, a label photo or a spec sheet' },
+        { type: 'h', text: 'Filling values from USDA, a product page, a label photo or a spec sheet' },
         {
           type: 'steps',
           items: [
-            'On the **Nutrients** tab, click `Edit nutrients`. Under **Fill in with AI**, pick one:',
+            'On the **Nutrients** tab, click `Edit nutrients`. Under **Fill in from**, pick one:',
+            '`Search USDA`: search USDA FoodData Central (it starts with the ingredient’s name), pick a food and click `Use these values`. Each value gets the source “USDA FDC …” and links to the USDA page. Values USDA doesn’t list are left as they were. Foundation and SR Legacy results are the most complete.',
             '`From a URL`: paste the supplier’s or brand’s product page and click `Fetch nutrition`. Each value notes the page it came from. Some sites block this; if so, use a photo or the spec sheet instead.',
             '`Photo of a Nutrition Facts panel` or `Spec sheet or COA`: Benchtop takes you to the **Documents** tab. Choose the file (a label is suggested for you) and click `Upload and read nutrition`. The file is kept with the ingredient, and you’re taken back to the editor with the values filled in. PDFs and images (JPG, PNG, WebP) can be read.',
             'For a document already on the **Documents** tab, choose it under **Parse an uploaded document** and click `Parse with AI`.',

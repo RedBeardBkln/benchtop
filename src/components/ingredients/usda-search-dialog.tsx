@@ -20,13 +20,19 @@ export function UsdaSearchDialog({
   onImported,
   initialQuery = '',
   existingNote = '',
+  onPick,
 }: {
   open: boolean
   onClose: () => void
-  onImported: (id?: string) => void
+  onImported?: (id?: string) => void
   initialQuery?: string
   /** What happens with an already-imported food, appended to the message, e.g. "added to formulation" */
   existingNote?: string
+  /**
+   * Pick mode: instead of importing a new ingredient, hands the chosen food back (Edit nutrients
+   * uses it to fill an existing ingredient's values). Resolves once the caller is done with it.
+   */
+  onPick?: (food: FdcFood) => Promise<void>
 }) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -35,6 +41,7 @@ export function UsdaSearchDialog({
   const [nameOverride, setNameOverride] = useState('')
   const [isSearching, setIsSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -124,7 +131,7 @@ export function UsdaSearchDialog({
       setResults(null)
       setSelected(null)
       setNameOverride('')
-      onImported(data.id)
+      onImported?.(data.id)
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -147,7 +154,7 @@ export function UsdaSearchDialog({
           <div>
             <h2 className="text-base font-semibold text-gray-900">Search USDA FoodData Central</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              Nutrients imported <Term t="per100g">per 100 g</Term>. Prefer{' '}
+              {onPick ? 'Values are' : 'Nutrients'} imported <Term t="per100g">per 100 g</Term>. Prefer{' '}
               <Term tip={DATA_TYPE_META['Foundation'].tip} className="text-green-600 font-medium">Foundation</Term> or{' '}
               <Term tip={DATA_TYPE_META['SR Legacy'].tip} className="text-blue-600 font-medium">SR Legacy</Term> results — most complete and reliable.
             </p>
@@ -277,7 +284,7 @@ export function UsdaSearchDialog({
                   </div>
 
                   {/* Name override */}
-                  <div>
+                  {!onPick && <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">
                       Import as (leave blank to use USDA name)
                     </label>
@@ -289,15 +296,39 @@ export function UsdaSearchDialog({
                       className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md
                                  focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
-                  </div>
+                  </div>}
 
-                  <p className="text-xs text-gray-400">
-                    Nutrients will be imported per 100 g. <Term t="sourceRef">Source reference</Term> will be recorded as
-                    &quot;USDA FDC {selected.fdcId}&quot;. Status: <strong><Term t="verified">Verified</Term></strong>.
-                  </p>
+                  {onPick ? (
+                    <p className="text-xs text-gray-400">
+                      Its values per 100 g go into the editor for you to check, with the{' '}
+                      <Term t="sourceRef">source reference</Term> &quot;USDA FDC {selected.fdcId}&quot; and a link to this page.
+                      Values USDA doesn’t list are left as they are. Nothing is saved until you click Save nutrients.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-400">
+                      Nutrients will be imported per 100 g. <Term t="sourceRef">Source reference</Term> will be recorded as
+                      &quot;USDA FDC {selected.fdcId}&quot;. Status: <strong><Term t="verified">Verified</Term></strong>.
+                    </p>
+                  )}
                 </div>
 
                 <div className="px-5 py-3 border-t border-gray-100 shrink-0">
+                  {onPick ? (
+                  <button
+                    onClick={async () => {
+                      setPicking(true)
+                      try { await onPick(selected) } finally { setPicking(false) }
+                    }}
+                    disabled={picking}
+                    data-tip="Fills the editor with this food’s USDA values for you to check. Nothing is saved yet."
+                    className="w-full flex items-center justify-center gap-2 py-2 text-sm
+                               bg-emerald-600 text-white rounded-md hover:bg-emerald-700
+                               disabled:opacity-50 transition-colors"
+                  >
+                    <Download size={14} />
+                    {picking ? 'Reading…' : 'Use these values'}
+                  </button>
+                  ) : (
                   <button
                     onClick={() => importMutation.mutate(selected)}
                     disabled={importMutation.isPending}
@@ -309,11 +340,12 @@ export function UsdaSearchDialog({
                     <Download size={14} />
                     {importMutation.isPending ? 'Importing…' : 'Import ingredient'}
                   </button>
+                  )}
                 </div>
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center text-xs text-gray-400 p-6 text-center">
-                Select a result on the left to preview it before importing.
+                {onPick ? 'Select a result on the left to use its values.' : 'Select a result on the left to preview it before importing.'}
               </div>
             )}
           </div>

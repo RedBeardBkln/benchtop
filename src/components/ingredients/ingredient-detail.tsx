@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ArrowLeft, ExternalLink, Check, AlertTriangle,
-  Plus, X, Edit2, Save, Upload, FileText, Trash2, Eye, Sparkles, Truck, Star, Package, Camera, Globe, Loader2,
+  Plus, X, Edit2, Save, Upload, FileText, Trash2, Eye, Sparkles, Truck, Star, Package, Camera, Globe, Loader2, Database,
 } from 'lucide-react'
 import { ArchivedBanner } from '@/components/archived-records'
-import type { IngredientDetail as IngredientDetailType, Nutrient, Supplier, IngredientSupplierWithName } from '@/lib/types'
+import type { FdcFood, IngredientDetail as IngredientDetailType, Nutrient, Supplier, IngredientSupplierWithName } from '@/lib/types'
 import { STANDARD_ALLERGENS } from '@/lib/allergens'
 import { readErrorMessage } from '@/lib/utils'
 import { uploadStaged } from '@/lib/upload-file'
@@ -18,6 +18,7 @@ import { matchPageNutrients, nutrientSourceFor, nutrientSourceUrlFor, type Nutri
 import { canonicalNutrientName } from '@/lib/nutrient-names'
 import { convertToUnit, vitaminUnitOptions } from '@/lib/units'
 import { DuplicateResolveDialog } from './duplicate-resolve-dialog'
+import { UsdaSearchDialog } from './usda-search-dialog'
 import { IngredientCostPanel } from './ingredient-cost-panel'
 import { IngredientNotes } from './ingredient-notes'
 import { EditIngredientDialog, toEditable, type EditableIngredient } from './edit-ingredient-dialog'
@@ -109,6 +110,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
   const [nutrientUrl, setNutrientUrl] = useState('')
   const [fetchingUrl, setFetchingUrl] = useState(false)
   const [uploadIntent, setUploadIntent] = useState<UploadIntent | null>(null)
+  const [usdaOpen, setUsdaOpen] = useState(false)
   const uploadBoxRef = useRef<HTMLDivElement>(null)
   const initDoneRef = useRef(false)
 
@@ -537,6 +539,28 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
     }
   }
 
+  /** A USDA food chosen in the search dialog: its values go into the editor, nothing is saved yet */
+  async function applyUsdaFood(food: FdcFood) {
+    try {
+      const r = await fetch('/api/usda/nutrients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fdcId: food.fdcId,
+          fallbackFood: { description: food.description, foodNutrients: food.foodNutrients ?? [] },
+        }),
+      })
+      const result = await r.json().catch(() => ({}))
+      if (!r.ok) { toast.error(result.error ?? 'USDA lookup failed'); return }
+      if (!result.nutrients?.length) { toast.warning('USDA lists no nutrients Benchtop tracks for that food. Try another result.'); return }
+      fillParsedValues(result.nutrients, result.sourceRef, result.sourceUrl)
+      setUsdaOpen(false)
+      toast.success(`Filled ${result.nutrients.length} nutrients from USDA "${result.description}". Check them, then save.`)
+    } catch {
+      toast.error('USDA lookup failed')
+    }
+  }
+
   /** Off to the Documents tab to upload a file; its nutrition is read into the editor afterwards */
   function startUpload(intent: UploadIntent) {
     setUploadIntent(intent)
@@ -626,6 +650,12 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
         </div>
       )}
       <EditIngredientDialog ingredient={editingDetails} onClose={() => setEditingDetails(null)} />
+      <UsdaSearchDialog
+        open={usdaOpen}
+        onClose={() => setUsdaOpen(false)}
+        initialQuery={data.name}
+        onPick={applyUsdaFood}
+      />
       {resolveOpen && (
         <DuplicateResolveDialog
           ingredientId={id}
@@ -930,7 +960,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                 <button
                   onClick={() => setEditingNutrients(true)}
                   data-tour="ingredient-edit-nutrients"
-                  data-tip="Type values in per 100 g, or have AI read them from a product page, a photo of the Nutrition Facts panel or a spec sheet. Changes apply wherever this ingredient is used."
+                  data-tip="Type values in per 100 g, fill them from USDA, or have AI read them from a product page, a photo of the Nutrition Facts panel or a spec sheet. Changes apply wherever this ingredient is used."
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
                 >
                   <Edit2 size={12} /> Edit nutrients
@@ -942,7 +972,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                   No nutrient data yet.
                   {data.sourceType === 'usda'
                     ? ' The USDA import should have populated this — check the FDC entry.'
-                    : ' Click "Edit nutrients" to type values in or read them from a product page, a Nutrition Facts photo or a spec sheet.'}
+                    : ' Click "Edit nutrients" to type values in, fill them from USDA, or read them from a product page, a Nutrition Facts photo or a spec sheet.'}
                 </p>
               ) : (
                 <div className="space-y-6">
@@ -1035,7 +1065,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
               <div data-tour="ingredient-fill-nutrients" className="space-y-2 pb-3 border-b border-gray-100">
                 <div className="flex flex-wrap items-center gap-2">
                   <Sparkles size={13} className="text-emerald-500 shrink-0" />
-                  <span className="text-xs text-gray-500">Fill in with AI:</span>
+                  <span className="text-xs text-gray-500">Fill in from:</span>
                   <button
                     onClick={() => setShowUrlFetch(v => !v)}
                     disabled={isParsing || fetchingUrl}
@@ -1046,6 +1076,14 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                     }`}
                   >
                     <Globe size={12} /> From a URL
+                  </button>
+                  <button
+                    onClick={() => setUsdaOpen(true)}
+                    disabled={isParsing || fetchingUrl}
+                    data-tip="Search USDA FoodData Central and use a food’s values per 100 g. Each value links to its USDA page."
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40"
+                  >
+                    <Database size={12} /> Search USDA
                   </button>
                   <button
                     onClick={() => startUpload('photo')}
