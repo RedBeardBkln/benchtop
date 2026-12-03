@@ -7,14 +7,15 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ArrowLeft, ExternalLink, Check, AlertTriangle,
-  Plus, X, Edit2, Save, Upload, FileText, Trash2, Eye, Sparkles, Truck, Star, Package,
+  Plus, X, Edit2, Save, Upload, FileText, Trash2, Eye, Sparkles, Truck, Star, Package, Camera, Globe, Loader2,
 } from 'lucide-react'
 import { ArchivedBanner } from '@/components/archived-records'
 import type { IngredientDetail as IngredientDetailType, Nutrient, Supplier, IngredientSupplierWithName } from '@/lib/types'
 import { STANDARD_ALLERGENS } from '@/lib/allergens'
 import { readErrorMessage } from '@/lib/utils'
 import { uploadStaged } from '@/lib/upload-file'
-import { nutrientSourceFor, type NutrientEditSource } from '@/lib/nutrient-source'
+import { matchPageNutrients, nutrientSourceFor, nutrientSourceUrlFor, type NutrientEditSource } from '@/lib/nutrient-source'
+import { canonicalNutrientName } from '@/lib/nutrient-names'
 import { convertToUnit, vitaminUnitOptions } from '@/lib/units'
 import { DuplicateResolveDialog } from './duplicate-resolve-dialog'
 import { IngredientCostPanel } from './ingredient-cost-panel'
@@ -72,7 +73,15 @@ type NutrientEdit = NutrientEditSource & {
   rowId?: string    // existing ingredient_nutrient row id
   // The unit `amount` was typed in when it isn't the nutrient's own (a vitamin in IU, say); converted on save
   unit?: string
+  // The page a value came from (a USDA entry, a product page); kept while the value keeps its note
+  sourceUrl?: string
 }
+
+/** Where "Edit nutrients" sent the user to upload a file whose nutrition is then read into the editor */
+type UploadIntent = 'photo' | 'doc'
+
+const PARSEABLE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+const PARSEABLE_EXT = /\.(pdf|jpe?g|png|webp)$/i
 
 /** A typed nutrient amount in the nutrient's own unit; null when it can't be read or converted */
 function amountInOwnUnit(edit: NutrientEdit, n: Nutrient): number | null {
@@ -96,6 +105,11 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
   const [nutrientEdits, setNutrientEdits] = useState<Record<string, NutrientEdit>>({})
   const [isParsing, setIsParsing] = useState(false)
   const [parseDocId, setParseDocId] = useState('')
+  const [showUrlFetch, setShowUrlFetch] = useState(false)
+  const [nutrientUrl, setNutrientUrl] = useState('')
+  const [fetchingUrl, setFetchingUrl] = useState(false)
+  const [uploadIntent, setUploadIntent] = useState<UploadIntent | null>(null)
+  const uploadBoxRef = useRef<HTMLDivElement>(null)
   const initDoneRef = useRef(false)
 
   // ── Name / label name editing ─────────────────────────────────────────
@@ -179,6 +193,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
             sourceRef: existing.sourceRef,
             originalAmount: String(parseFloat(existing.amountPer100g)),
             rowId: existing.id,
+            sourceUrl: existing.sourceUrl ?? undefined,
           }
         : { amount: '', sourceRef: '' }
     }
@@ -190,8 +205,17 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
 
   function cancelEditNutrients() {
     setEditingNutrients(false)
+    setShowUrlFetch(false)
+    setUploadIntent(null)
     initDoneRef.current = false
   }
+
+  // Sent here from "Edit nutrients" to upload a photo or document: bring the upload box into view
+  useEffect(() => {
+    if (activeTab === 'docs' && uploadIntent) {
+      uploadBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [activeTab, uploadIntent])
 
   // ── Mutations ─────────────────────────────────────────────────────────
   function invalidate() {
@@ -235,7 +259,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
 
   const saveNutrientsMutation = useMutation({
     mutationFn: (payload: {
-      values: Array<{ nutrientId: string; amountPer100g: number; sourceRef: string }>
+      values: Array<{ nutrientId: string; amountPer100g: number; sourceRef: string; sourceUrl?: string }>
       deleteIds: string[]
     }) =>
       fetch(`/api/ingredients/${id}/nutrients`, {
@@ -307,7 +331,8 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
   })
 
   const uploadDocMutation = useMutation({
-    mutationFn: async ({ file, label }: { file: File; label: string }) => {
+    // readNutrition: sent here from "Edit nutrients", so read the file's nutrition into the editor once it's up
+    mutationFn: async ({ file, label }: { file: File; label: string; readNutrition?: boolean }) => {
       // The file goes straight to storage; large files would be refused by our own server
       const stagedPath = await uploadStaged(file)
       const r = await fetch(`/api/ingredients/${id}/docs`, {
@@ -318,12 +343,22 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
       if (!r.ok) throw new Error(await readErrorMessage(r, 'Upload failed'))
       return r.json()
     },
-    onSuccess: row => {
+    onSuccess: (row, { file, readNutrition }) => {
       invalidate()
       setDocLabel('')
       setDocFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
       toast.success(`Uploaded "${row.label}"`)
+      if (readNutrition) {
+        setUploadIntent(null)
+        setActiveTab('nutrients')
+        if (PARSEABLE_TYPES.includes(file.type) || PARSEABLE_EXT.test(file.name)) {
+          setParseDocId(row.id)
+          void parseDoc(row.id)
+        } else {
+          toast.info('Only PDFs and images (JPG, PNG, WebP) can be read for nutrition. Type the values in instead.')
+        }
+      }
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -406,7 +441,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
 
   // ── Nutrient helpers ──────────────────────────────────────────────────
   function handleSaveNutrients() {
-    const values: Array<{ nutrientId: string; amountPer100g: number; sourceRef: string }> = []
+    const values: Array<{ nutrientId: string; amountPer100g: number; sourceRef: string; sourceUrl?: string }> = []
     const deleteIds: string[] = []
 
     for (const [nutrientId, edit] of Object.entries(nutrientEdits)) {
@@ -422,44 +457,93 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
           toast.error('Enter a source reference before saving')
           return
         }
-        values.push({ nutrientId, amountPer100g: amount, sourceRef })
+        // A value that takes a new source reference loses the old page link
+        values.push({ nutrientId, amountPer100g: amount, sourceRef, sourceUrl: nutrientSourceUrlFor(edit, sourceRef) })
       }
     }
 
     saveNutrientsMutation.mutate({ values, deleteIds })
   }
 
-  async function handleParseFromDoc() {
-    if (!parseDocId) return
+  /** Puts values read by AI into the editor, each noting where it came from. Nothing is saved yet. */
+  function fillParsedValues(parsed: Array<{ nutrientId: string; amountPer100g: number }>, sourceRef: string, sourceUrl?: string) {
+    setNutrientEdits(prev => {
+      const updated = { ...prev }
+      for (const p of parsed) {
+        updated[p.nutrientId] = {
+          amount: String(Number(p.amountPer100g.toPrecision(6))),
+          sourceRef,
+          sourceUrl,
+          originalAmount: updated[p.nutrientId]?.originalAmount,
+          fromParse: true,
+          rowId: updated[p.nutrientId]?.rowId,
+          unit: undefined,
+        }
+      }
+      return updated
+    })
+  }
+
+  async function parseDoc(docId: string) {
     setIsParsing(true)
     try {
       const r = await fetch(`/api/ingredients/${id}/parse-nutrients`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ docId: parseDocId }),
+        body: JSON.stringify({ docId }),
       })
-      const result = await r.json()
+      const result = await r.json().catch(() => ({}))
       if (!r.ok) { toast.error(result.error ?? 'Parse failed'); return }
 
-      setNutrientEdits(prev => {
-        const updated = { ...prev }
-        for (const p of result.parsed as Array<{ nutrientId: string; amountPer100g: number }>) {
-          updated[p.nutrientId] = {
-            amount: String(p.amountPer100g),
-            sourceRef: `Parsed from: ${result.docLabel}`,
-            originalAmount: updated[p.nutrientId]?.originalAmount,
-            fromParse: true,
-            rowId: updated[p.nutrientId]?.rowId,
-            unit: undefined,
-          }
-        }
-        return updated
-      })
-      toast.success(`Parsed ${result.count} nutrients from "${result.docLabel}"`)
+      fillParsedValues(result.parsed, `Parsed from: ${result.docLabel}`)
+      toast.success(`Read ${result.count} nutrients from "${result.docLabel}". Check them, then save.`)
       if (result.unconvertible?.length) toast.warning(`Skipped — unit couldn't be converted: ${result.unconvertible.join(', ')}`)
+    } catch {
+      toast.error('Parse failed')
     } finally {
       setIsParsing(false)
     }
+  }
+
+  async function handleFetchFromUrl() {
+    const url = nutrientUrl.trim()
+    if (!url || !data || !allNutrients) return
+    setFetchingUrl(true)
+    try {
+      const r = await fetch('/api/ingredients/parse-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, ingredientName: data.name }),
+      })
+      const result = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        toast.error(typeof result.error === 'string' ? result.error : 'Could not read nutrition from that page')
+        return
+      }
+      const { matched, unconvertible } = matchPageNutrients(result.nutrients ?? [], allNutrients, canonicalNutrientName, convertToUnit)
+      if (matched.length === 0) {
+        toast.warning('No nutrition values found on that page')
+        return
+      }
+      fillParsedValues(matched, `External: ${url}`, url)
+      toast.success(`Read ${matched.length} nutrients from the page. Check them, then save.`)
+      if (unconvertible.length) toast.warning(`Skipped — unit couldn't be converted: ${unconvertible.join(', ')}`)
+      setShowUrlFetch(false)
+      setNutrientUrl('')
+    } catch {
+      toast.error('Could not read nutrition from that page')
+    } finally {
+      setFetchingUrl(false)
+    }
+  }
+
+  /** Off to the Documents tab to upload a file; its nutrition is read into the editor afterwards */
+  function startUpload(intent: UploadIntent) {
+    setUploadIntent(intent)
+    setDocFile(null)
+    setDocLabel('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    setActiveTab('docs')
   }
 
   // ── Allergen / cert toggle helpers ────────────────────────────────────
@@ -822,7 +906,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
         ] as const).map(([tab, label]) => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => { setActiveTab(tab); setUploadIntent(null) }}
             data-tour={tab === 'suppliers' ? 'ingredient-tab-suppliers' : undefined}
             className={`px-4 py-2.5 text-sm border-b-2 transition-colors ${
               activeTab === tab
@@ -846,7 +930,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                 <button
                   onClick={() => setEditingNutrients(true)}
                   data-tour="ingredient-edit-nutrients"
-                  data-tip="Type values in per 100 g, or read them from an uploaded spec sheet. Changes apply wherever this ingredient is used."
+                  data-tip="Type values in per 100 g, or have AI read them from a product page, a photo of the Nutrition Facts panel or a spec sheet. Changes apply wherever this ingredient is used."
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
                 >
                   <Edit2 size={12} /> Edit nutrients
@@ -858,7 +942,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                   No nutrient data yet.
                   {data.sourceType === 'usda'
                     ? ' The USDA import should have populated this — check the FDC entry.'
-                    : ' Click "Edit nutrients" to enter values from a spec sheet or COA.'}
+                    : ' Click "Edit nutrients" to type values in or read them from a product page, a Nutrition Facts photo or a spec sheet.'}
                 </p>
               ) : (
                 <div className="space-y-6">
@@ -947,11 +1031,78 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                 </div>
               </div>
 
-              {/* Parse from document row */}
-              {(data.docs?.length ?? 0) > 0 && (
-                <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
+              {/* Fill with AI: from a product page, a photo of the panel, or a spec sheet */}
+              <div data-tour="ingredient-fill-nutrients" className="space-y-2 pb-3 border-b border-gray-100">
+                <div className="flex flex-wrap items-center gap-2">
                   <Sparkles size={13} className="text-emerald-500 shrink-0" />
-                  <span className="text-xs text-gray-500">Parse from document:</span>
+                  <span className="text-xs text-gray-500">Fill in with AI:</span>
+                  <button
+                    onClick={() => setShowUrlFetch(v => !v)}
+                    disabled={isParsing || fetchingUrl}
+                    aria-expanded={showUrlFetch}
+                    data-tip="Paste a supplier or product page. Claude reads the nutrition from it into the editor for you to check."
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs border rounded-md transition-colors disabled:opacity-40 ${
+                      showUrlFetch ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Globe size={12} /> From a URL
+                  </button>
+                  <button
+                    onClick={() => startUpload('photo')}
+                    disabled={isParsing || fetchingUrl}
+                    data-tip="Takes you to Documents to upload a photo of the Nutrition Facts panel. It’s kept there, and its values are read into the editor for you to check."
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40"
+                  >
+                    <Camera size={12} /> Photo of a Nutrition Facts panel
+                  </button>
+                  <button
+                    onClick={() => startUpload('doc')}
+                    disabled={isParsing || fetchingUrl}
+                    data-tip="Takes you to Documents to upload a spec sheet or COA (PDF or image). It’s kept there, and its values are read into the editor for you to check."
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40"
+                  >
+                    <Upload size={12} /> Spec sheet or COA
+                  </button>
+                  {isParsing && (
+                    <span className="flex items-center gap-1.5 text-xs text-emerald-700">
+                      <Loader2 size={12} className="animate-spin" /> Reading…
+                    </span>
+                  )}
+                </div>
+                {showUrlFetch && (
+                  <form
+                    onSubmit={e => { e.preventDefault(); void handleFetchFromUrl() }}
+                    className="flex flex-col sm:flex-row gap-2"
+                  >
+                    <input
+                      type="url"
+                      value={nutrientUrl}
+                      onChange={e => setNutrientUrl(e.target.value)}
+                      placeholder="https://supplier.com/product/pea-protein"
+                      aria-label="Product page URL"
+                      autoFocus
+                      className="flex-1 px-3 py-1.5 text-sm border border-gray-200 rounded-md
+                                 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!nutrientUrl.trim() || fetchingUrl || !allNutrients}
+                      data-tip={!nutrientUrl.trim() ? 'Paste a product page URL first.' : 'Reads the nutrition from that page for you to check. Some sites block this.'}
+                      className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs bg-emerald-600 text-white
+                                 rounded-md hover:bg-emerald-700 disabled:opacity-40 transition-colors shrink-0"
+                    >
+                      {fetchingUrl && <Loader2 size={12} className="animate-spin" />}
+                      {fetchingUrl ? 'Fetching…' : 'Fetch nutrition'}
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              {/* Parse a document already on the Documents tab */}
+              {(data.docs?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-gray-100">
+                  <FileText size={13} className="text-emerald-500 shrink-0" />
+                  <span className="text-xs text-gray-500">Parse an uploaded document:</span>
                   <select
                     value={parseDocId}
                     onChange={e => setParseDocId(e.target.value)}
@@ -966,7 +1117,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                     ))}
                   </select>
                   <button
-                    onClick={handleParseFromDoc}
+                    onClick={() => { if (parseDocId) void parseDoc(parseDocId) }}
                     disabled={!parseDocId || isParsing}
                     data-tip={!parseDocId ? 'Choose a document first.' : 'Reads nutrition values from this document into the editor for you to check. Nothing is saved until you click Save nutrients.'}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-emerald-600 text-white
@@ -1083,7 +1234,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                                         onClick={() =>
                                           setNutrientEdits(prev => ({
                                             ...prev,
-                                            [n.id]: { ...prev[n.id], amount: '', sourceRef: '' },
+                                            [n.id]: { ...prev[n.id], amount: '', sourceRef: '', sourceUrl: undefined },
                                           }))
                                         }
                                         className="text-gray-300 hover:text-red-400 transition-colors"
@@ -1353,16 +1504,48 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
             </div>
           )}
 
-          {canEdit && <div className="border border-dashed border-gray-200 rounded-lg p-5 space-y-3">
-            <p className="text-xs font-medium text-gray-600">Upload document (COA, spec sheet, etc.)</p>
+          {canEdit && <div
+            ref={uploadBoxRef}
+            className={`border border-dashed rounded-lg p-5 space-y-3 ${
+              uploadIntent && editingNutrients ? 'border-emerald-400 bg-emerald-50/40' : 'border-gray-200'
+            }`}
+          >
+            {uploadIntent && editingNutrients ? (
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="text-xs text-emerald-800">
+                  <Sparkles size={12} className="inline -mt-0.5 mr-1" />
+                  {uploadIntent === 'photo'
+                    ? 'Upload a clear photo of the Nutrition Facts panel (JPG, PNG or WebP).'
+                    : 'Upload the spec sheet or COA (PDF or image).'}
+                  {' '}It’s kept here, and its values are read into Edit nutrients for you to check before saving.
+                </p>
+                <button
+                  onClick={() => { setUploadIntent(null); setActiveTab('nutrients') }}
+                  className="text-xs text-gray-500 hover:text-gray-700 hover:underline shrink-0"
+                >
+                  ← Back to nutrients
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs font-medium text-gray-600">Upload document (COA, spec sheet, etc.)</p>
+            )}
             <div className="space-y-2">
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                accept={uploadIntent === 'photo' ? '.png,.jpg,.jpeg,.webp' : '.pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.webp'}
                 aria-label="Document file"
                 data-tip="PDF, Word, Excel, CSV, PNG, JPG or WebP, up to 20 MB. PDFs and images can be read by AI for nutrition."
-                onChange={e => setDocFile(e.target.files?.[0] ?? null)}
+                onChange={e => {
+                  const file = e.target.files?.[0] ?? null
+                  setDocFile(file)
+                  // Sent from Edit nutrients: suggest a label so it's one step
+                  if (file && uploadIntent && !docLabel.trim()) {
+                    setDocLabel(uploadIntent === 'photo'
+                      ? 'Nutrition Facts panel'
+                      : file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 255) || 'Spec sheet')
+                  }
+                }}
                 className="text-sm text-gray-600 file:mr-3 file:px-3 file:py-1.5 file:rounded-md
                            file:border-0 file:text-xs file:bg-gray-100 file:text-gray-700
                            hover:file:bg-gray-200 file:cursor-pointer"
@@ -1378,14 +1561,20 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
               />
             </div>
             <button
-              onClick={() => { if (docFile && docLabel.trim()) uploadDocMutation.mutate({ file: docFile, label: docLabel.trim() }) }}
+              onClick={() => {
+                if (docFile && docLabel.trim()) {
+                  uploadDocMutation.mutate({ file: docFile, label: docLabel.trim(), readNutrition: !!uploadIntent && editingNutrients })
+                }
+              }}
               disabled={!docFile || !docLabel.trim() || uploadDocMutation.isPending}
-              data-tip={!docFile ? 'Choose a file first.' : !docLabel.trim() ? 'Type a label for the document first.' : 'Uploads the file and stores it with this ingredient.'}
+              data-tip={!docFile ? 'Choose a file first.' : !docLabel.trim() ? 'Type a label for the document first.'
+                : uploadIntent && editingNutrients ? 'Uploads the file, then reads its nutrition into Edit nutrients for you to check.'
+                : 'Uploads the file and stores it with this ingredient.'}
               className="flex items-center gap-2 px-4 py-1.5 text-sm bg-blue-600 text-white
                          rounded-md hover:bg-blue-700 disabled:opacity-40 transition-colors"
             >
               <Upload size={13} />
-              {uploadDocMutation.isPending ? 'Uploading…' : 'Upload'}
+              {uploadDocMutation.isPending ? 'Uploading…' : uploadIntent && editingNutrients ? 'Upload and read nutrition' : 'Upload'}
             </button>
             {docFile && (
               <p className="text-xs text-gray-400">

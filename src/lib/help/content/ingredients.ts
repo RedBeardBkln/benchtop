@@ -161,13 +161,14 @@ export const ingredients: HelpSection = {
             'Click `Save nutrients`.',
           ],
         },
-        { type: 'h', text: 'Reading values from a spec sheet or COA' },
+        { type: 'h', text: 'Reading values with AI: a product page, a label photo or a spec sheet' },
         {
           type: 'steps',
           items: [
-            'Upload the spec sheet or COA on the **Documents** tab first (PDF or image). See [Documents](#documents).',
-            'On the **Nutrients** tab, click `Edit nutrients`.',
-            'Under **Parse from document**, choose the document and click `Parse with AI`.',
+            'On the **Nutrients** tab, click `Edit nutrients`. Under **Fill in with AI**, pick one:',
+            '`From a URL`: paste the supplier’s or brand’s product page and click `Fetch nutrition`. Each value notes the page it came from. Some sites block this; if so, use a photo or the spec sheet instead.',
+            '`Photo of a Nutrition Facts panel` or `Spec sheet or COA`: Benchtop takes you to the **Documents** tab. Choose the file (a label is suggested for you) and click `Upload and read nutrition`. The file is kept with the ingredient, and you’re taken back to the editor with the values filled in. PDFs and images (JPG, PNG, WebP) can be read.',
+            'For a document already on the **Documents** tab, choose it under **Parse an uploaded document** and click `Parse with AI`.',
             'Check every value it filled in, fix anything wrong, then click `Save nutrients`. Nothing is saved until you click it.',
           ],
         },
