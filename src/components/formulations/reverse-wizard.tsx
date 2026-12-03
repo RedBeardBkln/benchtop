@@ -16,7 +16,7 @@ import { categoryPath } from '@/lib/ingredient-categories'
 import { UsdaSearchDialog } from '@/components/ingredients/usda-search-dialog'
 import { MANUAL_NUTRIENTS, NewLibraryIngredientPanel } from '@/components/formulations/new-library-ingredient-panel'
 import { Term } from '@/components/term'
-import { BeakerLoader } from '@/components/beaker-loader'
+import { BeakerLoader, BeakerWait } from '@/components/beaker-loader'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -640,14 +640,12 @@ function DeckLinkCard({
                   disabled={!ls.customUrl || ls.isFetchingUrl}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-violet-600 text-white rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
                 >
-                  {ls.isFetchingUrl
-                    ? <BeakerLoader size={13} />
-                    : <Sparkles size={11} />
-                  }
-                  Fetch
+                  <Sparkles size={11} />
+                  {ls.isFetchingUrl ? 'Fetching…' : 'Fetch'}
                 </button>
               </div>
             </div>
+            {ls.isFetchingUrl && <BeakerWait label="Reading the page…" />}
 
             {ls.fetchError && (
               <div className="p-2 bg-red-50 rounded-md text-xs text-red-600 border border-red-100">{ls.fetchError}</div>
@@ -732,10 +730,7 @@ function DeckLinkCard({
               />
             </label>
             {ls.isParsingDoc && (
-              <div className="flex items-center gap-2 text-xs text-gray-400">
-                <BeakerLoader size={16} />
-                Parsing document with AI…
-              </div>
+              <BeakerWait label="Parsing document with AI…" />
             )}
             {ls.docParseError && (
               <div className="p-2 bg-red-50 rounded-md text-xs text-red-600 border border-red-100">{ls.docParseError}</div>
@@ -1666,10 +1661,11 @@ export function ReverseWizard({
               data-tip={ls.customUrl ? TIP.fetch : 'Paste a URL first.'}
               disabled={!ls.customUrl || ls.isFetchingUrl}
               className="flex items-center gap-1 px-3 sm:px-2 py-2 sm:py-1 text-xs bg-violet-600 text-white rounded hover:bg-violet-700 disabled:opacity-50 transition-colors">
-              {ls.isFetchingUrl ? <BeakerLoader size={12} /> : <Sparkles size={10} />}
-              Fetch
+              <Sparkles size={10} />
+              {ls.isFetchingUrl ? 'Fetching…' : 'Fetch'}
             </button>
           </div>
+          {ls.isFetchingUrl && <BeakerWait label="Reading the page…" />}
           {ls.fetchError && <p className="text-xs text-red-500">{ls.fetchError}</p>}
           {ls.fetchedNutrients && ls.fetchedNutrients.length > 0 && (
             <div className="space-y-1.5">
@@ -2043,10 +2039,11 @@ export function ReverseWizard({
                                  rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
                     >
                       {isParsing
-                        ? <><BeakerLoader size={14} /> Parsing…</>
+                        ? <><Sparkles size={13} /> Parsing…</>
                         : <><Sparkles size={13} /> Parse with AI</>
                       }
                     </button>
+                    {isParsing && <BeakerWait label="Reading the label…" />}
                     {productName && (
                       <p className="text-xs text-green-600 flex items-center gap-1">
                         <CheckCircle2 size={12} /> Parsed: <strong>{productName}</strong>
@@ -2471,7 +2468,7 @@ export function ReverseWizard({
 
             {isResearching && (
               <div className="flex flex-col items-center py-16 gap-4 text-gray-400">
-                <BeakerLoader size={56} fillSeconds={20} className="text-gray-700" />
+                <BeakerLoader fillSeconds={20} className="text-gray-700" />
                 <p className="text-sm">Claude is analyzing the product profile…</p>
               </div>
             )}

@@ -12,7 +12,7 @@ import { discardStaged, uploadStaged } from '@/lib/upload-file'
 import { categoryOptions, subcategoryOptions, microCategoryOptions } from '@/lib/ingredient-categories'
 import { TaxonomyField, useTaxonomy } from './taxonomy-field'
 import { Term } from '@/components/term'
-import { BeakerLoader } from '@/components/beaker-loader'
+import { BeakerWait } from '@/components/beaker-loader'
 
 const optionalNumber = (check: (n: number) => boolean, message: string) =>
   z.string().optional().refine(v => !v?.trim() || (Number.isFinite(Number(v)) && check(Number(v))), message)
@@ -497,17 +497,17 @@ export function AddIngredientDialog({
                           <X size={14} />
                         </button>
                       </div>
-                      <p className={`mt-1 pl-6 text-xs ${d.status === 'failed' ? 'text-red-600' : 'text-gray-500'} flex items-center gap-1.5`}>
+                      <div className={`mt-1 pl-6 text-xs ${d.status === 'failed' ? 'text-red-600' : 'text-gray-500'} flex items-center gap-1.5`}>
                         {d.status === 'uploading' || d.status === 'reading' ? (
                           d.status === 'uploading'
                             ? <><Loader2 size={12} className="animate-spin" />Uploading…</>
-                            : <><BeakerLoader size={14} />Reading…</>
+                            : <BeakerWait label="Reading…" />
                         ) : d.status === 'failed' ? (
                           `${d.message} Remove it and try again.`
                         ) : (
                           d.message ?? docSummary(d)
                         )}
-                      </p>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -789,10 +789,10 @@ export function AddIngredientDialog({
                   className="px-3 py-2 text-sm bg-gray-800 text-white rounded-md
                              hover:bg-gray-700 disabled:opacity-50 transition-colors shrink-0 flex items-center gap-1.5"
                 >
-                  {fetching ? <BeakerLoader size={14} /> : null}
                   {fetching ? 'Fetching…' : 'Fetch nutrition'}
                 </button>
               </div>
+              {fetching && <BeakerWait label="Reading the page…" />}
               <p className="text-xs text-gray-400 mt-1.5">
                 Claude will extract nutrition data from the page automatically.
               </p>

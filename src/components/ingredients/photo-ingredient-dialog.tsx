@@ -197,7 +197,7 @@ export function PhotoIngredientDialog({
         {/* Analyzing step */}
         {step === 'analyzing' && (
           <div className="px-5 py-12 flex flex-col items-center gap-4">
-            <BeakerLoader size={56} className="text-gray-700" />
+            <BeakerLoader className="text-gray-700" />
             <p className="text-sm text-gray-600">Reading photos with AI…</p>
             <p className="text-xs text-gray-400">This usually takes 5–10 seconds</p>
           </div>

@@ -16,7 +16,7 @@ import {
 import { TaxonomyField, useTaxonomy } from './taxonomy-field'
 import type { IngredientListRow } from '@/lib/types'
 import { Term } from '@/components/term'
-import { BeakerLoader } from '@/components/beaker-loader'
+import { BeakerWait } from '@/components/beaker-loader'
 
 type IntakeItem = {
   id: string
@@ -246,7 +246,7 @@ export function LabIntake() {
             data-tip="Take or choose photos of container labels (up to 10 at a time). AI reads each name and amount and adds it to the list."
             className="flex items-center gap-1.5 px-3 py-2 text-sm border border-orange-200 rounded-md bg-white hover:bg-orange-50 text-orange-600 transition-colors"
           >
-            {photosReading > 0 ? <BeakerLoader size={16} /> : <Camera size={14} />}
+            <Camera size={14} />
             {photosReading > 0 ? `Reading ${photosReading} photo${photosReading === 1 ? '' : 's'}…` : 'Snap label'}
           </button>
           <input
@@ -270,6 +270,7 @@ export function LabIntake() {
             Press Enter after each name. A quantity at the end of a pasted line (&ldquo;Inulin 2 kg&rdquo;) is picked up too.
           </span>
         </div>
+        {photosReading > 0 && <BeakerWait label={`Reading ${photosReading} photo${photosReading === 1 ? '' : 's'}…`} />}
         {bulkOpen && (
           <div className="mt-3 flex flex-col gap-2">
             <textarea
@@ -314,7 +315,7 @@ export function LabIntake() {
               : 'AI gives each new item a standard name and category, rates its confidence and spots items already in your library.'}
             className="flex items-center gap-1.5 px-3 py-2 text-sm bg-violet-600 text-white rounded-md hover:bg-violet-700 disabled:opacity-50 transition-colors"
           >
-            {progress ? <BeakerLoader size={16} fillSeconds={20} /> : <Sparkles size={14} />}
+            <Sparkles size={14} />
             {progress ? `Identifying ${progress.done}/${progress.total}…` : `Identify & categorize${pending.length ? ` (${pending.length})` : ''}`}
           </button>
           <button
@@ -332,6 +333,7 @@ export function LabIntake() {
             Upload to library{identified.length ? ` (${identified.length})` : ''}
           </button>
         </div>
+        {progress && <BeakerWait label={`Identifying ${progress.done}/${progress.total}…`} fillSeconds={20} />}
       </div>
 
       {/* List */}
@@ -560,7 +562,7 @@ function EditIntakeDialog({ item, onClose, onSaved }: { item: IntakeItem; onClos
                 : 'Asks AI to identify just this item now.'}
               className="flex items-center gap-1.5 px-3 py-2 text-sm border border-violet-200 text-violet-700 rounded-md hover:bg-violet-50 disabled:opacity-50"
             >
-              {reidentifying ? <BeakerLoader size={15} /> : identified ? <RotateCcw size={13} /> : <Sparkles size={13} />}
+              {identified ? <RotateCcw size={13} /> : <Sparkles size={13} />}
               {identified ? 'Re-identify' : 'Identify now'}
             </button>
             <div className="flex-1" />
@@ -575,6 +577,7 @@ function EditIntakeDialog({ item, onClose, onSaved }: { item: IntakeItem; onClos
               <Save size={13} /> Save
             </button>
           </div>
+          {reidentifying && <BeakerWait label="Identifying…" />}
         </form>
       </div>
     </div>

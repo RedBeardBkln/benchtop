@@ -25,7 +25,7 @@ import { EditIngredientDialog, toEditable, type EditableIngredient } from './edi
 import { categoryPath } from '@/lib/ingredient-categories'
 import { GLOSSARY } from '@/lib/glossary'
 import { Term } from '@/components/term'
-import { BeakerLoader } from '@/components/beaker-loader'
+import { BeakerWait } from '@/components/beaker-loader'
 
 // fetch(...).then(okOrThrow('…')) — a refused change (e.g. view-only access) shows its error
 // instead of looking like it worked
@@ -1102,12 +1102,10 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                   >
                     <Upload size={12} /> Spec sheet or COA
                   </button>
-                  {isParsing && (
-                    <span className="flex items-center gap-1.5 text-xs text-emerald-700">
-                      <BeakerLoader size={16} /> Reading…
-                    </span>
-                  )}
                 </div>
+                {(isParsing || fetchingUrl) && (
+                  <BeakerWait label={fetchingUrl ? 'Reading the page…' : 'Reading the document…'} />
+                )}
                 {showUrlFetch && (
                   <form
                     onSubmit={e => { e.preventDefault(); void handleFetchFromUrl() }}
@@ -1130,7 +1128,6 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                       className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs bg-emerald-600 text-white
                                  rounded-md hover:bg-emerald-700 disabled:opacity-40 transition-colors shrink-0"
                     >
-                      {fetchingUrl && <BeakerLoader size={14} />}
                       {fetchingUrl ? 'Fetching…' : 'Fetch nutrition'}
                     </button>
                   </form>
@@ -1162,7 +1159,7 @@ export function IngredientDetail({ id, canEdit }: { id: string; canEdit: boolean
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-emerald-600 text-white
                                rounded-md hover:bg-emerald-700 disabled:opacity-40 transition-colors"
                   >
-                    {isParsing ? <><BeakerLoader size={14} /> Parsing…</> : 'Parse with AI'}
+                    {isParsing ? 'Parsing…' : 'Parse with AI'}
                   </button>
                   <span className="text-xs text-gray-400">
                     Populates fields from a PDF or image spec sheet — values remain editable

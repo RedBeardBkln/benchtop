@@ -10,7 +10,7 @@ import { MESSAGE_MAX_CHARS, type ConversationLink, type LinkScope } from '@/lib/
 import { ChatMarkdown } from './chat-markdown'
 import { ProposalCard } from './proposal-card'
 import { LIST_KEY, useSousChef } from './sous-chef-session'
-import { BeakerLoader } from '@/components/beaker-loader'
+import { BeakerWait } from '@/components/beaker-loader'
 
 // The pieces of a Sous Chef chat shared by the Sous Chef page and the side panel
 
@@ -47,9 +47,7 @@ export function ChatThread({ empty }: { empty: React.ReactNode }) {
             {m.content && <ChatMarkdown text={m.content} onInternalLink={followLink} />}
             {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} />)}
             {m.pending && (
-              <p className="inline-flex items-center gap-2 text-xs text-gray-500">
-                <BeakerLoader size={16} /> {m.content ? 'Writing…' : 'Thinking…'}
-              </p>
+              <BeakerWait label={m.content ? 'Writing…' : 'Thinking…'} className="items-start" />
             )}
             {m.error && (
               <p className="text-sm text-red-600">

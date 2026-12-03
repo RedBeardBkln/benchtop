@@ -168,7 +168,7 @@ export function FormulationImport({ projectId, draftId, canEditLibrary, canCreat
         >
           {reading ? (
             <>
-              <BeakerLoader size={56} fillSeconds={30} className="text-gray-700" />
+              <BeakerLoader fillSeconds={30} className="text-gray-700" />
               <span className="text-sm font-medium text-gray-700">Reading {reading}…</span>
               <span className="text-xs text-gray-500">This can take up to a minute for a large workbook.</span>
             </>

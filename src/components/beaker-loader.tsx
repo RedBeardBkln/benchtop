@@ -9,9 +9,11 @@ import { useId, type CSSProperties } from 'react'
  * half-full beaker.
  *
  * Decorative by default: put the words ("Reading…") next to it. Pass `label` when it stands alone.
+ * The default size is about a US quarter on screen, so the wait is easy to see; <BeakerWait>
+ * puts it in a block with its words underneath.
  */
 export function BeakerLoader({
-  size = 14,
+  size = 88,
   fillSeconds = 12,
   className = '',
   label,
@@ -59,11 +61,29 @@ export function BeakerLoader({
         d="M5.5 3H18.5M7 3V18.5A2.5 2.5 0 0 0 9.5 21H14.5A2.5 2.5 0 0 0 17 18.5V3"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth={size >= 40 ? 1.2 : 1.7}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M7 8.5H9.2M7 12.5H9.2M7 16.5H9.2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.6" />
+      <path d="M7 8.5H9.2M7 12.5H9.2M7 16.5H9.2" stroke="currentColor" strokeWidth={size >= 40 ? 0.8 : 1.1} strokeLinecap="round" opacity="0.6" />
     </svg>
+  )
+}
+
+/** A quarter-sized beaker with its words underneath, announced to screen readers. */
+export function BeakerWait({
+  label,
+  fillSeconds,
+  className = '',
+}: {
+  label: string
+  fillSeconds?: number
+  className?: string
+}) {
+  return (
+    <div role="status" aria-live="polite" className={`flex flex-col items-center gap-2 py-3 ${className}`}>
+      <BeakerLoader fillSeconds={fillSeconds} className="text-gray-700" />
+      <span className="text-sm text-gray-600">{label}</span>
+    </div>
   )
 }
