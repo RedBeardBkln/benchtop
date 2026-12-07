@@ -11,6 +11,7 @@ import { readErrorMessage } from '@/lib/utils'
 import { AddressFields, Contacts, Field, Section, inputCls, type Contact } from '@/components/records/record-fields'
 import { Term } from '@/components/term'
 import { ArchiveClientDialog, UnarchiveClientDialog } from './client-archive-dialogs'
+import { ClientPackages } from './client-packages'
 
 type ClientDetailData = {
   id: string
@@ -40,6 +41,8 @@ type ClientDetailData = {
   // Details and contacts; archive and delete
   canEdit: boolean
   canManage: boolean
+  // Account admins: hand the client their data
+  canPackage: boolean
 }
 
 // Every editable field as the form holds it (strings, never null)
@@ -327,6 +330,8 @@ function ClientForm({ client }: { client: ClientDetailData }) {
           </ul>
         )}
       </Section>
+
+      {client.canPackage && <ClientPackages clientId={client.id} clientName={client.name} contacts={client.contacts} />}
 
       {client.canManage && <>
       <Section title="Delete client">

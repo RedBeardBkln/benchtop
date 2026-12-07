@@ -174,6 +174,46 @@ export const clients: HelpSection = {
         },
       ],
     },
+    {
+      slug: 'hand-over-data',
+      title: 'Handing a client their data',
+      summary: 'Give a client everything you hold for them as one download, and see when they get it.',
+      blocks: [
+        {
+          type: 'p',
+          text: 'When a project wraps up and a client is moving on, you can hand them their data: their projects, every iteration of their formulations with process steps and nutrition, the ingredients and suppliers those use, Nutrition Facts panels and the spec sheets and COAs you uploaded. They get a private link to a page that lists what’s inside and downloads it as one zip file. Only owners and admins can do this.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Open the client from [Clients](/clients) and find **Hand over data**.',
+            'Click `Package data`.',
+            'Choose a format for each part (PDF reads best; Excel is easier to work with), or **Skip** it.',
+            'Tick **Include costs and supplier prices** only if the client should have them. They’re left out otherwise.',
+            'Choose how long the link works (7 to 90 days) and optionally write a message, which shows on the download page and in the email.',
+            'Click `Create package`. If it includes Nutrition Facts panels, keep the window open while your browser draws them.',
+            'Copy the link to send yourself, or tick the client’s contacts (or type addresses) and click `Send` to email it from Benchtop. Replies come to you.',
+          ],
+        },
+        {
+          type: 'p',
+          text: 'Each package is listed under **Hand over data** with when its link works until, and whether the client has opened it and downloaded it. Click **Access log** for each view and download, with the date, browser and IP address. You’re also emailed the first time it’s downloaded.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Never included:** other clients’ work, your team, time entries, lab stock and Sous Chef.',
+            '**Preview page** shows the page your client sees without logging a view.',
+            '**Turn off link** stops it working at once and deletes the stored zip. The access log stays.',
+            'Expired links stop working on their own, and their zip is deleted.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Once the client has their data, you can [archive the client](#archive-client) to put their records away.',
+        },
+      ],
+    },
   ],
   faqs: [
     {

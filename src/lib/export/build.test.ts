@@ -6,6 +6,7 @@ import type { ExportData, ExportFormulation, ExportIngredient } from './data'
 import { assignDocPaths, buildExportFiles, buildReadme, makeClock, markdownBlocks, panelJobs, pathAllocator, safeName } from './build'
 import { DEFAULT_CHOICES, type SectionSheet, type Sheet } from './model'
 import { pdfSafe } from './pdf-text'
+import { packageContents, scopeToClient } from './client-scope'
 
 const at = new Date('2026-11-11T20:30:00Z')
 const ACCOUNT = 'acct-1'
@@ -329,5 +330,85 @@ describe('errorSummary', () => {
     expect(errorSummary(new Error('Failed query: x params: 1,2'))).toBe('Failed query: x')
     expect(errorSummary('Could not reach pat@acme.test')).toBe('Could not reach <email>')
     expect(errorSummary(null)).toBe('Unknown error')
+  })
+})
+
+describe('client data packages', () => {
+  // A second client with its own project, formulation, ingredient and supplier, none of which may leak
+  function twoClients(): ExportData {
+    const data = fixture()
+    const other = data.formulations[1]
+    return {
+      ...data,
+      clients: [...data.clients, { ...data.clients[0], id: 'c2', name: 'Globex', contacts: [] }],
+      projects: [...data.projects, loose({ ...data.projects[0], id: 'p2', clientId: 'c2', name: 'Globex Drink', client: 'Globex' })],
+      formulations: [...data.formulations, {
+        ...other, id: 'f9', familyId: 'fam9', projectId: 'p2', projectName: 'Globex Drink', name: 'Drink',
+        lines: [loose({ ...other.lines[0], id: 'l9', formulationId: 'f9', ingredientId: 'i9', ingredientName: 'Secret Syrup' })],
+      }],
+      ingredients: [...data.ingredients, { ...data.ingredients[1], id: 'i9', name: 'Secret Syrup', supplierName: 'Syrup Inc' }],
+      suppliers: [...data.suppliers, { ...data.suppliers[0], id: 's9', name: 'Syrup Inc', contacts: [] }],
+    }
+  }
+  const pkgChoices = { ...DEFAULT_CHOICES, sousChef: 'skip' as const }
+  const sheetNames = (files: ReturnType<typeof buildExportFiles>, path: string) => {
+    const f = files.find(x => x.kind === 'workbook' && x.book.path === path)
+    return f?.kind === 'workbook' ? f.book.sheets : []
+  }
+  const allLabels = (files: ReturnType<typeof buildExportFiles>) => files.flatMap(f => f.kind === 'workbook'
+    ? f.book.sheets.flatMap(s => ('columns' in s ? s.columns.map(c => c.label) : s.sections.flatMap(sec =>
+        sec.t === 'fields' ? sec.fields.map(([l]) => l) : sec.t === 'table' ? sec.columns.map(c => c.label) : [])))
+    : f.report.blocks.flatMap(b => (b.t === 'fields' ? b.fields.map(([l]) => l) : b.t === 'table' ? b.columns.map(c => c.label) : [])))
+
+  it('keeps only the client’s projects, formulations, ingredients and suppliers', () => {
+    const all = twoClients()
+    const data = scopeToClient(all, all.clients[0], { firmName: 'Acme Labs', includeCosts: false })
+    expect(data.clients.map(c => c.name)).toEqual(['Acme'])
+    expect(data.projects.map(p => p.id)).toEqual(['p1'])
+    expect(data.formulations.map(f => f.id)).toEqual(['f0', 'f1'])
+    expect(data.ingredients.map(i => i.id)).toEqual(['i1', 'i2'])
+    expect(data.suppliers.map(s => s.id)).toEqual(['s1'])
+    // The firm's own records never go
+    expect([data.timeEntries, data.members, data.intake, data.notebook, data.conversations, data.equipment].every(x => x.length === 0)).toBe(true)
+    expect(data.userEmail).toBeNull()
+    expect(packageContents(data).counts).toEqual({ projects: 1, formulations: 1, iterations: 2, ingredients: 2, suppliers: 1, documents: 1 })
+  })
+
+  it('finds a supplier by the ingredient’s Supplier field, and a project by its client name', () => {
+    const all = twoClients()
+    all.projects[1] = loose({ ...all.projects[1], clientId: null })
+    const data = scopeToClient(all, all.clients[1], { firmName: 'Acme Labs', includeCosts: true })
+    expect(data.projects.map(p => p.id)).toEqual(['p2'])
+    expect(data.suppliers.map(s => s.name)).toEqual(['Syrup Inc'])
+  })
+
+  it('leaves out costs and the firm’s lab stock unless costs are chosen', () => {
+    const all = twoClients()
+    const noCost = scopeToClient(all, all.clients[0], { firmName: 'Acme Labs', includeCosts: false })
+    expect(noCost.ingredients[0].cost).toBeNull()
+    expect(noCost.ingredients[0].suppliers[0].costPerUnit).toBeNull()
+    expect(noCost.formulations[1].cogs.batchCost).toBe(0)
+    for (const format of ['xlsx', 'pdf'] as const) {
+      const choices = { ...pkgChoices, projects: format, formulations: format, suppliers: format }
+      const labels = allLabels(buildExportFiles(noCost, makeClock('UTC'), new Map(), choices))
+      expect(labels.filter(l => /cost|price|\(\$\)|^On hand$|^Stock \(g\)$/i.test(l))).toEqual([])
+      const withCost = allLabels(buildExportFiles(scopeToClient(all, all.clients[0], { firmName: 'Acme Labs', includeCosts: true }), makeClock('UTC'), new Map(), choices))
+      expect(withCost.some(l => /cost/i.test(l))).toBe(true)
+      expect(withCost.some(l => l === 'On hand')).toBe(false)
+    }
+  })
+
+  it('drops the team, time, lab intake and equipment tabs and says who prepared it', () => {
+    const all = twoClients()
+    const data = scopeToClient(all, all.clients[0], { firmName: 'Acme Labs', includeCosts: false })
+    const files = buildExportFiles(data, makeClock('UTC'), new Map(), pkgChoices)
+    expect(sheetNames(files, 'Projects and clients').map(s => s.name)).toEqual(['Projects', 'Clients', 'Client contacts', 'Project targets'])
+    expect(sheetNames(files, 'Suppliers and ingredients').map(s => s.name)).not.toContain('Lab intake')
+    expect(sheetNames(files, 'Suppliers and ingredients').map(s => s.name)).not.toContain('Equipment')
+    const readme = buildReadme({ data, clock: makeClock('UTC'), choices: pkgChoices, panels: 1, missingDocs: [] })
+    expect(readme).toContain('Data package for Acme')
+    expect(readme).toContain('Prepared by: Acme Labs')
+    expect(readme).toContain('Ingredient costs and supplier prices are not included.')
+    expect(readme).not.toMatch(/Sous Chef|owner@acme/)
   })
 })

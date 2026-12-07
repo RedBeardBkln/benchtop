@@ -35,7 +35,7 @@ function saveBlob(blob: Blob, fileName: string) {
  * Draw each Nutrition Facts panel with the editor's own panel code and add it to the zip the server built.
  * The server can't draw them: the panel is made with the browser's canvas.
  */
-async function addPanels(zipBlob: Blob, root: string, format: PanelFormat, jobs: PanelJob[], onProgress: (done: number) => void): Promise<Blob> {
+export async function addPanels(zipBlob: Blob, root: string, format: PanelFormat, jobs: PanelJob[], onProgress: (done: number) => void): Promise<Blob> {
   const [{ default: JSZip }, { drawNfpToCanvas }, { nfpCanvasToBlob }] = await Promise.all([
     import('jszip'), import('@/components/formulations/nfp-canvas'), import('@/components/formulations/nfp-export'),
   ])

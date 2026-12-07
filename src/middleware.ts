@@ -5,13 +5,16 @@ import { METHOD_HEADER, PATH_HEADER } from '@/lib/activity'
 
 // Routes that never need a session and must not be redirected/401'd: the public site's inner pages
 // and its invite-request API, the public invite page, legal pages, the invite-redemption API, the
-// Stripe webhook (which authenticates by signature) and the invoicing connection (which
-// authenticates by key, see lib/invoicing-connection-server.ts).
+// Stripe webhook (which authenticates by signature), the invoicing connection (which
+// authenticates by key, see lib/invoicing-connection-server.ts), and client data package links (which
+// authenticate by their token, see lib/client-packages-server.ts).
 const SITE_PAGES = ['/features', '/pricing', '/faq', '/trust', '/request-invite', '/robots.txt', '/sitemap.xml']
 
 function isOpenRoute(pathname: string): boolean {
   const is = (base: string) => pathname === base || pathname.startsWith(base + '/')
   return SITE_PAGES.some(is) || is('/api/invite-requests')
+    // Client data packages: the link page, its download and its view log, opened by the firm's client
+    || is('/package') || is('/api/package')
     || is('/invite') || is('/legal') || is('/api/invitations/redeem') || is('/api/stripe/webhook') || is('/api/connect')
 }
 

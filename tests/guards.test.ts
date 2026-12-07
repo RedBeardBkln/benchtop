@@ -25,11 +25,13 @@ function walk(dir: string, filter: (file: string) => boolean, out: string[] = []
 describe('every API route is gated', () => {
   // Public on purpose: the webhook authenticates by Stripe signature, redeem by invite token,
   // auth/confirm is Supabase's email-link callback (not under /api), invite-requests is the public
-  // site's beta request form (rate limited, write-only).
+  // site's beta request form (rate limited, write-only), and a client data package's view log
+  // authenticates by the package link's token.
   const PUBLIC_ROUTES = new Set([
     'src/app/api/stripe/webhook/route.ts',
     'src/app/api/invitations/redeem/route.ts',
     'src/app/api/invite-requests/route.ts',
+    'src/app/api/package/[token]/viewed/route.ts',
   ])
   // The invoicing connection authenticates by key instead of a session
   const CONNECTION_ROUTES = (file: string) => file.startsWith('src/app/api/connect/')
@@ -73,6 +75,8 @@ describe('every API route is gated', () => {
     expect(mw).toContain('/invite')
     expect(mw).toContain('/legal')
     expect(mw).toContain('/api/invite-requests')
+    expect(mw).toContain("is('/package')")
+    expect(mw).toContain("is('/api/package')")
   })
 })
 
@@ -82,6 +86,8 @@ describe('every app page is gated', () => {
     'src/app/forgot-password/page.tsx',
     'src/app/reset-password/page.tsx',
     'src/app/invite/[token]/page.tsx',
+    // A client data package's download page: the link's token is the credential (lib/client-packages-server)
+    'src/app/package/[token]/page.tsx',
     'src/app/legal/terms/page.tsx',
     'src/app/legal/privacy/page.tsx',
     // The public marketing site; the home page (page.tsx) still calls requirePage for signed-in people

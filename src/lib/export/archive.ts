@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import type { ExportData } from './data'
-import { assignDocPaths, buildExportFiles, buildReadme, panelJobs, type Clock } from './build'
+import { assignDocPaths, buildExportFiles, buildReadme, panelJobs, safeName, type Clock } from './build'
 import type { ExportChoices, ExportFile, PanelJob } from './model'
 
 /** What went into an export, for the export log */
@@ -34,7 +34,10 @@ export async function buildExportArchive(opts: {
   budgetBytes?: number
 }): Promise<{ fileName: string; root: string; bytes: Buffer; panels: PanelJob[]; summary: ExportSummary }> {
   const { data, choices, clock, dateStamp, fetchDoc, budgetBytes = STAGED_ZIP_BUDGET_BYTES } = opts
-  const root = `${BRAND} export ${dateStamp}`
+  // A client package is named for the client; it's theirs, not a Benchtop export
+  const root = data.audience?.kind === 'client'
+    ? `${safeName(data.audience.clientName, 60)} data package ${dateStamp}`
+    : `${BRAND} export ${dateStamp}`
   const zip = new JSZip()
   const folder = zip.folder(root)!
   const withDocs = choices.documents !== 'skip'

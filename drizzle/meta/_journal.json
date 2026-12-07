@@ -295,6 +295,13 @@
       "when": 1795552127612,
       "tag": "0041_second_step_loss",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796657910636,
+      "tag": "0042_client_packages",
+      "breakpoints": true
     }
   ]
 }

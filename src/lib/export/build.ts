@@ -8,7 +8,7 @@ import { cToF, trimNumber } from '@/lib/step-measurements'
 import { TIME_ACTIVITIES } from '@/lib/time-tracking'
 import { buildNfpModel, nfpModelSchema } from '@/lib/nfp-model'
 import type { ExportClient, ExportData, ExportFormulation, ExportIngredient } from './data'
-import { EXPORT_CATEGORIES, FORMAT_LABEL } from './model'
+import { EXPORT_CATEGORIES, FORMAT_LABEL, type ExportAudience } from './model'
 import type { Block, Column, ExportChoices, ExportFile, PanelFormat, PanelJob, Report, Section, SectionSheet, Workbook } from './model'
 
 // ---------- Shared helpers ----------
@@ -272,7 +272,7 @@ function projectsWorkbook(data: ExportData, clock: Clock): Workbook {
         columns: cols('Name', 'Email', 'Role', 'Joined'),
         rows: data.members.map(m => [m.name, m.email, roleLabel(m.role), wall(m.joinedAt)]),
       },
-    ],
+    ].filter(sheet => !isClient(data) || !FIRM_ONLY_SHEETS.has(sheet.name)),
   }
 }
 
@@ -437,7 +437,7 @@ function suppliersWorkbook(data: ExportData, clock: Clock, docPaths: Map<string,
         columns: cols('Equipment', 'Added'),
         rows: data.equipment.map(e => [e.name, wall(e.createdAt)]),
       },
-    ],
+    ].filter(sheet => !isClient(data) || !FIRM_ONLY_SHEETS.has(sheet.name)),
   }
 }
 
@@ -490,26 +490,29 @@ const c_ = c
 export function buildExportFiles(data: ExportData, clock: Clock, docPaths: Map<string, string>, choices: ExportChoices): ExportFile[] {
   const files: ExportFile[] = []
   const alloc = pathAllocator()
-  const stamp = `Exported ${clock.dateTime(data.generatedAt)}${data.userEmail ? ` by ${data.userEmail}` : ''}`
+  const client = data.audience?.kind === 'client' ? data.audience : null
+  const stamp = client
+    ? `Prepared by ${client.firmName} for ${client.clientName}, ${clock.date(data.generatedAt)}`
+    : `Exported ${clock.dateTime(data.generatedAt)}${data.userEmail ? ` by ${data.userEmail}` : ''}`
   const report = (format: 'docx' | 'pdf', r: Report): ExportFile => ({ kind: 'report', format, report: r })
 
   // Projects and clients
   if (choices.projects === 'skip') { /* left out */ }
   else if (choices.projects === 'xlsx') files.push({ kind: 'workbook', book: projectsWorkbook(data, clock) })
-  else files.push(report(choices.projects, { path: 'Projects and clients', title: 'Projects and clients', subtitle: stamp, blocks: projectsReport(data, clock) }))
+  else files.push(report(choices.projects, { path: 'Projects and clients', title: client ? `${client.clientName}: projects` : 'Projects and clients', subtitle: stamp, blocks: projectsReport(data, clock) }))
 
   // One file per formulation, holding every iteration
   for (const its of choices.formulations === 'skip' ? [] : formulationFamilies(data)) {
     const latest = its[its.length - 1]
-    const client = clientOf(data, latest.projectId)
+    const clientName = clientOf(data, latest.projectId)
     const path = alloc(`Formulations/${safeName(latest.projectName)}/${safeName(latest.name)}`)
     if (choices.formulations === 'xlsx') {
-      files.push({ kind: 'workbook', book: { path, sheets: its.map(f => iterationSheet(f, client, clock)) } })
+      files.push({ kind: 'workbook', book: { path, sheets: its.map(f => iterationSheet(f, clientName, clock)) } })
     } else {
       files.push(report(choices.formulations as 'docx' | 'pdf', {
         path,
         title: latest.name,
-        subtitle: [latest.projectName, client, `${its.length} iteration${its.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
+        subtitle: [latest.projectName, clientName, `${its.length} iteration${its.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
         blocks: its.flatMap((f, i) => [
           ...(i > 0 ? [{ t: 'pagebreak' } as Block] : []),
           { t: 'h1', text: formulationLabel(f) } as Block,
@@ -530,7 +533,66 @@ export function buildExportFiles(data: ExportData, clock: Clock, docPaths: Map<s
     files.push(report(choices.sousChef, { path: 'Sous Chef/Lab notebook', title: 'Sous Chef lab notebook', subtitle: stamp, blocks: notebookReport(data, clock) }))
   }
 
-  return files
+  if (!client) return files
+  // The firm's lab stock isn't the client's; costs only when chosen
+  const hidden = (label: string) => FIRM_ONLY_LABEL.test(label) || (!client.includeCosts && COST_LABEL.test(label))
+  return files.map(f => withoutLabels(f, hidden))
+}
+
+// ---------- Client packages ----------
+
+const isClient = (data: ExportData) => data.audience?.kind === 'client'
+
+/** Workbook tabs about the firm itself, left out of a client package */
+const FIRM_ONLY_SHEETS = new Set(['Time entries', 'Team', 'Lab intake', 'Equipment'])
+/** Fields and columns about the firm's own lab, left out of a client package */
+const FIRM_ONLY_LABEL = /^(On hand|Stock \(g\))$/
+/** Fields and columns with a cost or price, left out of a client package unless costs are included */
+const COST_LABEL = /cost|price|\(\$\)/i
+
+/** The file without the fields and table columns whose label is hidden */
+export function withoutLabels(file: ExportFile, hidden: (label: string) => boolean): ExportFile {
+  const keepCols = (columns: Column[]) => columns.map(c => !hidden(c.label))
+  const pick = <T,>(xs: T[], keep: boolean[]) => xs.filter((_, i) => keep[i] !== false)
+  if (file.kind === 'workbook') {
+    return {
+      ...file,
+      book: {
+        ...file.book,
+        sheets: file.book.sheets.map(sheet => {
+          if ('columns' in sheet) {
+            const keep = keepCols(sheet.columns)
+            return { ...sheet, columns: pick(sheet.columns, keep), rows: sheet.rows.map(r => pick(r, keep)) }
+          }
+          return {
+            ...sheet,
+            sections: sheet.sections.map((sec): Section => {
+              if (sec.t === 'fields') return { ...sec, fields: sec.fields.filter(([label]) => !hidden(label)) }
+              if (sec.t === 'table') {
+                const keep = keepCols(sec.columns)
+                return { ...sec, columns: pick(sec.columns, keep), rows: sec.rows.map(r => pick(r, keep)) }
+              }
+              return sec
+            }),
+          }
+        }),
+      },
+    }
+  }
+  return {
+    ...file,
+    report: {
+      ...file.report,
+      blocks: file.report.blocks.map((b): Block => {
+        if (b.t === 'fields') return { ...b, fields: b.fields.filter(([label]) => !hidden(label)) }
+        if (b.t === 'table') {
+          const keep = keepCols(b.columns)
+          return { ...b, columns: pick(b.columns, keep), rows: b.rows.map(r => pick(r, keep)) }
+        }
+        return b
+      }),
+    },
+  }
 }
 
 /** Each saved Nutrition Facts panel as saved; iterations with nutrient data but no saved panel get a standard one */
@@ -648,7 +710,7 @@ function projectsReport(data: ExportData, clock: Clock): Block[] {
           t.endedAt ? fmtNum(hours(t), 2) : 'running', yesNo(t.billed), t.userName ?? '',
         ])))
   }
-  blocks.push({ t: 'h1', text: 'Team' },
+  if (data.members.length) blocks.push({ t: 'h1', text: 'Team' },
     table([c_('Name', 2), c_('Email', 3), c_('Role', 1), c_('Joined', 1.5)],
       data.members.map(m => [m.name ?? '', m.email ?? '', roleLabel(m.role), clock.date(m.joinedAt)])))
   return blocks
@@ -806,7 +868,7 @@ function suppliersReport(data: ExportData, clock: Clock): Block[] {
           ings.map(({ i, l }) => [i.name, [fmtNum(l.packSize, 4), l.packUnit].filter(Boolean).join(' '), money(num(l.costPerUnit)), yesNo(l.useForCost), yesNo(l.isPreferred)])))
     }
   }
-  blocks.push({ t: 'h1', text: 'Equipment' },
+  if (!isClient(data)) blocks.push({ t: 'h1', text: 'Equipment' },
     data.equipment.length
       ? { t: 'bullets', items: data.equipment.map(e => e.name) }
       : { t: 'p', text: 'No equipment yet.', muted: true })
@@ -892,6 +954,7 @@ export function buildReadme(opts: {
   leftOutDocs?: string[]
 }): string {
   const { data, clock, choices, panels, missingDocs, leftOutDocs = [] } = opts
+  if (data.audience?.kind === 'client') return clientReadme({ ...opts, audience: data.audience })
   const families = new Set(data.formulations.map(f => f.familyId)).size
   const docs = data.ingredients.reduce((sum, i) => sum + i.docs.length, 0) - missingDocs.length - leftOutDocs.length
   const clients = clientRows(data).filter(c => c.client !== '(No client)').length
@@ -929,6 +992,47 @@ export function buildReadme(opts: {
     lines.push('', 'Documents left out to keep the export downloadable', '--------------------------------------------------',
       'With every spec sheet and COA the zip would be too large to download, so these are listed in the export but not',
       'included. Open them from each ingredient in Benchtop.', ...leftOutDocs.map(d => `- ${d}`))
+  }
+  if (missingDocs.length) {
+    lines.push('', 'Documents that could not be included', '------------------------------------', ...missingDocs.map(d => `- ${d}`))
+  }
+  return lines.join('\r\n') + '\r\n'
+}
+
+/** The README of a client data package: what's in it, written for the client */
+function clientReadme(opts: Parameters<typeof buildReadme>[0] & { audience: Extract<ExportAudience, { kind: 'client' }> }): string {
+  const { data, clock, choices, panels, missingDocs, leftOutDocs = [], audience } = opts
+  const families = new Set(data.formulations.map(f => f.familyId)).size
+  const docs = data.ingredients.reduce((sum, i) => sum + i.docs.length, 0) - missingDocs.length - leftOutDocs.length
+  const as = (k: keyof ExportChoices) => `(${FORMAT_LABEL[choices[k]]})`
+  const title = `Data package for ${audience.clientName}`
+  const parts: Array<[keyof ExportChoices, string]> = [
+    ['formulations', `- Formulations ${as('formulations')}: ${plural(families, 'formulation')} with every iteration (${plural(data.formulations.length, 'iteration')}), one file per formulation, in folders by project: ingredients and amounts, process steps, calculated nutrition, notes and findings, and the production log`],
+    ['projects', `- Projects ${as('projects')}: ${plural(data.projects.length, 'project')} with their objectives and nutrition targets, and your company record and contacts`],
+    ['suppliers', `- Suppliers and ingredients ${as('suppliers')}: the ${plural(data.ingredients.length, 'ingredient')} your formulations use, with nutrient values, allergens and certifications, and their ${plural(data.suppliers.length, 'supplier')} with contacts`],
+    ['nfp', `- Nutrition Facts panels ${as('nfp')}: ${plural(panels, 'panel')}, in the Nutrition Facts folder`],
+    ['documents', `- Ingredient documents: ${plural(docs, 'spec sheet or COA', 'spec sheets and COAs')} in their original format, in the Ingredient documents folder`],
+  ]
+  const lines = [
+    title,
+    '='.repeat(title.length),
+    '',
+    `Prepared by: ${audience.firmName}`,
+    `Date: ${clock.dateTime(data.generatedAt)}`,
+    '',
+    'What is included',
+    '----------------',
+    ...parts.filter(([k]) => choices[k] !== 'skip').map(([, line]) => line),
+    '',
+    "Nutrition for each formulation is calculated from its ingredients' nutrient values after process losses.",
+    audience.includeCosts
+      ? "Costs are each ingredient's cost per kg as recorded when this package was prepared."
+      : 'Ingredient costs and supplier prices are not included.',
+  ]
+  if (leftOutDocs.length) {
+    lines.push('', 'Documents not included', '----------------------',
+      'With every document the package would be too large to download, so these were left out. Ask us for them.',
+      ...leftOutDocs.map(d => `- ${d}`))
   }
   if (missingDocs.length) {
     lines.push('', 'Documents that could not be included', '------------------------------------', ...missingDocs.map(d => `- ${d}`))

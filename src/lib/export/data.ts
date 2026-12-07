@@ -10,6 +10,7 @@ import { getAuthEmails } from '@/lib/supabase/admin'
 import { calcNutrientProfile, type CalcResult } from '@/lib/formulation-calc'
 import { computeCogs, resolveIngredientCost, type Cogs, type IngredientCost } from '@/lib/costing'
 import { stageIndex } from '@/lib/staged-additions'
+import type { ExportAudience } from './model'
 
 // Everything a full account export contains, read in one pass for one account. Every query is anchored
 // to the account's own root rows (directly, or through a parent that is), so no other account's rows can
@@ -58,6 +59,8 @@ export type ExportClient = Row<typeof clients> & { contacts: Row<typeof clientCo
 export type ExportSupplier = Row<typeof suppliers> & { contacts: Row<typeof supplierContacts>[] }
 
 export type ExportData = {
+  /** Who it's for; a whole-account export when absent */
+  audience?: ExportAudience
   generatedAt: Date
   accountName: string
   userEmail: string | null

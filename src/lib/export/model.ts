@@ -77,6 +77,37 @@ export const DEFAULT_CHOICES = Object.fromEntries(
   Object.entries(EXPORT_CATEGORIES).map(([k, c]) => [k, c.options[0]]),
 ) as ExportChoices
 
+/** A client data package: the same parts as the account export, without Sous Chef (private to the team) */
+export const PACKAGE_CATEGORY_KEYS = ['formulations', 'projects', 'suppliers', 'nfp', 'documents'] as const satisfies readonly ExportCategory[]
+export type PackageCategory = (typeof PACKAGE_CATEGORY_KEYS)[number]
+export type PackageChoices = Pick<ExportChoices, PackageCategory>
+
+/** Reports default to PDF: the package is read by the client, not worked in */
+export const DEFAULT_PACKAGE_CHOICES: PackageChoices = { formulations: 'pdf', projects: 'pdf', suppliers: 'pdf', nfp: 'pdf', documents: 'include' }
+
+/** Labels and hints as the client package dialog shows them */
+export const PACKAGE_LABELS: Record<PackageCategory, string> = {
+  formulations: 'Formulations',
+  projects: 'Projects and client record',
+  suppliers: 'Suppliers and ingredients',
+  nfp: 'Nutrition Facts panels',
+  documents: 'Ingredient documents',
+}
+
+export type PackageOptions = {
+  choices: PackageChoices
+  /** Ingredient costs, supplier prices and formulation costing; left out unless chosen */
+  includeCosts: boolean
+}
+
+/** As the export builders take them: Sous Chef always skipped */
+export const packageExportChoices = (c: PackageChoices): ExportChoices => ({ ...c, sousChef: 'skip' })
+
+/** Who an export is for. A client package leaves out the firm's own records (team, time, lab intake, equipment) */
+export type ExportAudience =
+  | { kind: 'account' }
+  | { kind: 'client'; clientName: string; firmName: string; includeCosts: boolean }
+
 /** Whether the choices export anything at all */
 export const exportsAnything = (c: ExportChoices) => (Object.keys(EXPORT_CATEGORIES) as ExportCategory[]).some(k => c[k] !== 'skip')
 

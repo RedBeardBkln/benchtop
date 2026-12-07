@@ -24,6 +24,7 @@ export * from './connections'
 export * from './invite-requests'
 export * from './ai'
 export * from './calendar'
+export * from './client-packages'
 
 // ---- Import tables for relations ----
 import { nutrients } from './nutrients'
