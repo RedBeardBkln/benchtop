@@ -796,12 +796,21 @@ export function FormulationGrid({ id }: { id: string }) {
   }
 
   const finalizeMutation = useMutation({
-    mutationFn: (status: 'locked' | 'draft') =>
-      fetch(`/api/formulations/${id}`, {
+    mutationFn: async (status: 'locked' | 'draft') => {
+      // Locking keeps what's on screen: unsaved edits are saved first (and the lock's target
+      // snapshot is taken from the saved formula), so nothing is left to lose on the way out
+      if (status === 'locked' && isDirty) {
+        await saveFormula()
+        setIsDirty(false)
+      }
+      const r = await fetch(`/api/formulations/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
-      }).then(async r => { if (!r.ok) throw new Error(await readErrorMessage(r, 'Failed')); return r.json() }),
+      })
+      if (!r.ok) throw new Error(await readErrorMessage(r, 'Failed'))
+      return r.json()
+    },
     onSuccess: (_row, status) => {
       // status is shown on sibling iterations (version dropdown) and on the project page
       queryClient.invalidateQueries({ queryKey: ['formulation'] })
@@ -902,45 +911,50 @@ export function FormulationGrid({ id }: { id: string }) {
     onError: () => toast.error('Failed to rename formulation'),
   })
 
+  /** Write the grid's lines and the formulation settings (serving size, batch lock) to the server */
+  async function saveFormula() {
+    const sortedLines = [...lines].sort((a, b) => a.position - b.position)
+    await fetch(`/api/formulations/${id}/lines`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lines: sortedLines.map((l, i) => ({
+          ingredientId: l.ingredientId,
+          position: i + 1,
+          weightG: l.weightG,
+          locked: l.locked,
+          pctLocked: l.pctLocked,
+          weightUnit: l.weightUnit,
+          amountDecimals: l.amountDecimals,
+          pctDecimals: l.pctDecimals,
+          lockedPct: l.pctLocked ? l.lockedPct : null,
+          addedAfterStepId: isStaged(l) ? l.addedAfterStepId : null,
+          minPct: l.minPct,
+          maxPct: l.maxPct,
+        })),
+      }),
+    }).then(async r => {
+      if (!r.ok) throw new Error(await readErrorMessage(r, 'Save failed'))
+    })
+
+    // Also save formulation settings
+    const patchBody: Record<string, unknown> = {}
+    if (servingSizeG) patchBody.servingSizeG = parseFloat(servingSizeG)
+    else patchBody.servingSizeG = null
+    patchBody.batchLocked = batchLocked
+    patchBody.batchSizeG = batchLocked ? batchTargetG : null
+
+    await fetch(`/api/formulations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patchBody),
+    }).then(async r => {
+      if (!r.ok) throw new Error(await readErrorMessage(r, 'Save failed'))
+    })
+  }
+
   const saveMutation = useMutation({
-    mutationFn: async () => {
-      const sortedLines = [...lines].sort((a, b) => a.position - b.position)
-      await fetch(`/api/formulations/${id}/lines`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lines: sortedLines.map((l, i) => ({
-            ingredientId: l.ingredientId,
-            position: i + 1,
-            weightG: l.weightG,
-            locked: l.locked,
-            pctLocked: l.pctLocked,
-            weightUnit: l.weightUnit,
-            amountDecimals: l.amountDecimals,
-            pctDecimals: l.pctDecimals,
-            lockedPct: l.pctLocked ? l.lockedPct : null,
-            addedAfterStepId: isStaged(l) ? l.addedAfterStepId : null,
-            minPct: l.minPct,
-            maxPct: l.maxPct,
-          })),
-        }),
-      }).then(async r => {
-        if (!r.ok) throw new Error(await readErrorMessage(r, 'Save failed'))
-      })
-
-      // Also save formulation settings
-      const patchBody: Record<string, unknown> = {}
-      if (servingSizeG) patchBody.servingSizeG = parseFloat(servingSizeG)
-      else patchBody.servingSizeG = null
-      patchBody.batchLocked = batchLocked
-      patchBody.batchSizeG = batchLocked ? batchTargetG : null
-
-      await fetch(`/api/formulations/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patchBody),
-      })
-    },
+    mutationFn: saveFormula,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['formulation', id] })
       // The project page lists each formulation's updatedAt (and sorts by it)
@@ -2777,6 +2791,7 @@ export function FormulationGrid({ id }: { id: string }) {
                 <h3 className="text-base font-semibold text-gray-900">Finalize formulation?</h3>
                 <p className="text-sm text-gray-500">
                   Locking this formulation prevents accidental edits. You can still create a new iteration to keep working, or unlock it if needed.
+                  {isDirty && ' Your unsaved changes are saved first.'}
                 </p>
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setConfirmAction(null)} className="px-4 py-2 text-sm border border-gray-200 rounded-md hover:bg-gray-50">Cancel</button>

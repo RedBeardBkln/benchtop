@@ -421,7 +421,7 @@ export const formulations: HelpSection = {
         { type: 'h', text: 'Finalizing (locking) a version' },
         {
           type: 'p',
-          text: 'When a version is approved, click `Options` → `Finalize & lock`, then confirm with `Finalize & lock`. It becomes **locked** so nobody changes it by accident. You can still print it, make Nutrition Facts panels, duplicate it, log production and save it as an ingredient. To change it, either click `Options` → `Unlock for editing` (`Yes, unlock`) or, better, make a **New iteration** so the approved version stays as it was.',
+          text: 'When a version is approved, click `Options` → `Finalize & lock`, then confirm with `Finalize & lock`. Any unsaved changes are saved first, then it becomes **locked** so nobody changes it by accident. You can still print it, make Nutrition Facts panels, duplicate it, log production and save it as an ingredient. To change it, either click `Options` → `Unlock for editing` (`Yes, unlock`) or, better, make a **New iteration** so the approved version stays as it was.',
         },
         { type: 'h', text: 'Renaming and archiving' },
         {
