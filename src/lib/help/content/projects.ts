@@ -116,15 +116,15 @@ export const projects: HelpSection = {
           type: 'warning',
           text: 'You can’t change the mode later. If you picked the wrong one, create a new formulation with the right mode.',
         },
-        { type: 'p', text: 'The list shows one row per formulation, using its newest version:' },
+        { type: 'p', text: 'The list shows one row per formulation. Clicking it opens its finalized (locked) version, or the newest locked one if several are; with none locked, it opens the newest version:' },
         {
           type: 'terms',
           items: [
-            { term: 'Name', text: 'A lock icon means the newest version is finalized; a pencil icon means it’s still a draft.' },
+            { term: 'Name', text: 'A lock icon means the version shown is finalized; a pencil icon means it’s still a draft.' },
             { term: 'Mode', text: '**Ground up** or **Reverse**.' },
-            { term: 'Version', text: 'The newest version number, such as `v3`, and how many versions (iterations) exist.' },
+            { term: 'Version', text: 'The number of the version that opens, such as `v3`, and how many versions (iterations) exist.' },
             { term: 'Status', text: '`draft` (can be edited) or `locked` (finalized).' },
-            { term: 'Updated', text: 'When it was last changed.' },
+            { term: 'Updated', text: 'When any of its versions was last changed.' },
           ],
         },
         {

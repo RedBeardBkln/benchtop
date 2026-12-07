@@ -393,7 +393,7 @@ export const formulations: HelpSection = {
       blocks: [
         {
           type: 'p',
-          text: 'Each formulation can have many **iterations** (versions): v1, v2, v3 and so on. They share a name, but each has its own ingredients and settings. The project shows the newest one.',
+          text: 'Each formulation can have many **iterations** (versions): v1, v2, v3 and so on. They share a name, but each has its own ingredients and settings. Once you finalize (lock) a version, opening the formulation from its project takes you to that version; until then it opens the newest one.',
         },
         { type: 'h', text: 'Making a new version or a copy' },
         {
@@ -429,7 +429,7 @@ export const formulations: HelpSection = {
           items: [
             '**Rename:** move your mouse over the name and click the pencil. The new name applies to every version.',
             '**Archive:** click `Options` → `Archive formulation` (or `Archive whole formulation`), then `Yes, archive`. All versions are hidden from the project. To bring them back, open the project, click `Archived (N)`, then `Restore`.',
-            '**Archive one version:** when the formulation has another version that isn’t archived, `Options` also offers `Archive vN only`. Choose it, then `Yes, archive`. The other versions stay live, and the project page shows the newest live one. The archived version is listed under **Archived** in the version list; open it and click `Restore iteration` to bring it back. The last live version can’t be archived on its own; archive the whole formulation instead.',
+            '**Archive one version:** when the formulation has another version that isn’t archived, `Options` also offers `Archive vN only`. Choose it, then `Yes, archive`. The other versions stay live, and the project page opens the newest live one (or the finalized one, if there is one). The archived version is listed under **Archived** in the version list; open it and click `Restore iteration` to bring it back. The last live version can’t be archived on its own; archive the whole formulation instead.',
             'Formulations can’t be deleted, only archived.',
           ],
         },

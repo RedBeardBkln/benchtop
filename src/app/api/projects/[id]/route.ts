@@ -39,19 +39,26 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const project = await getOwnedProject(ctx, id)
   if (!project) return notFoundResponse()
 
-  // One row per formulation: its latest live (not individually archived) iteration, plus how many live
-  // iterations exist. Falls back to the latest iteration should every one be archived.
-  const latestPerFamily = await db
+  // One row per formulation, opening the iteration it's known by: its newest locked (finalized) live
+  // iteration, else its newest live one (live = not individually archived), else its newest of all.
+  // Plus how many live iterations exist, and when any of them last changed (for the Updated column and order).
+  const defaultPerFamily = await db
     .selectDistinctOn([formulations.familyId], {
       formulation: formulations,
       iterationCount: sql<number>`(count(*) filter (where ${formulations.iterationArchivedAt} is null) over (partition by ${formulations.familyId}))::int`,
+      familyUpdatedAt: sql<string>`(max(${formulations.updatedAt}) over (partition by ${formulations.familyId}))`,
     })
     .from(formulations)
     .where(and(eq(formulations.projectId, id), eq(formulations.accountId, ctx.account.id)))
-    .orderBy(formulations.familyId, sql`${formulations.iterationArchivedAt} is not null`, desc(formulations.version))
+    .orderBy(
+      formulations.familyId,
+      sql`${formulations.iterationArchivedAt} is not null`,
+      sql`${formulations.status} <> 'locked'`,
+      desc(formulations.version),
+    )
 
-  const formList = latestPerFamily
-    .map(r => ({ ...r.formulation, iterationCount: r.iterationCount }))
+  const formList = defaultPerFamily
+    .map(r => ({ ...r.formulation, updatedAt: new Date(r.familyUpdatedAt), iterationCount: r.iterationCount }))
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
 
   return NextResponse.json({ ...project, formulations: formList, canEdit: projectLevel(ctx, project) === 'edit' })
