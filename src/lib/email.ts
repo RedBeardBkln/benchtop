@@ -1,7 +1,7 @@
 // Transactional email through Resend's HTTP API (the same Resend account and verified domain that
 // Supabase auth emails use over SMTP). Sending never throws: callers get false when it didn't go.
 
-const FROM = 'benchtop <noreply@benchtop.solutions>'
+const FROM = 'Benchtop <noreply@benchtop.solutions>'
 
 export type Email = { to: string[]; subject: string; text: string; html?: string; replyTo?: string }
 
