@@ -181,7 +181,7 @@ export const clients: HelpSection = {
       blocks: [
         {
           type: 'p',
-          text: 'When a project wraps up and a client is moving on, you can hand them their data: their projects, every iteration of their formulations with process steps and nutrition, the ingredients and suppliers those use, Nutrition Facts panels and the spec sheets and COAs you uploaded. They get a private link to a page that lists what’s inside and downloads it as one zip file. Only owners and admins can do this.',
+          text: 'When a project wraps up and a client is moving on, you can hand them their data: their projects, every iteration of their formulations with process steps and nutrition, the ingredients and suppliers those use, Nutrition Facts panels and the spec sheets and COAs you uploaded. They get a private link to a page that lists what’s inside and downloads it as one zip file. Every Excel, Word and PDF file in it carries your logo and company details at the top and the Benchtop logo and website at the foot. Only owners and admins can do this.',
         },
         {
           type: 'steps',
@@ -192,18 +192,22 @@ export const clients: HelpSection = {
             'Tick **Include costs and supplier prices** only if the client should have them. They’re left out otherwise.',
             'Choose how long the link works (7 to 90 days) and optionally write a message, which shows on the download page and in the email.',
             'Click `Create package`. If it includes Nutrition Facts panels, keep the window open while your browser draws them.',
-            'Copy the link to send yourself, or tick the client’s contacts (or type addresses) and click `Send` to email it from Benchtop. Replies come to you.',
+            'Tick the client’s contacts (or type addresses) and click `Send` to email the link from Benchtop. Replies come to you.',
           ],
         },
         {
           type: 'p',
-          text: 'Each package is listed under **Hand over data** with when its link works until, and whether the client has opened it and downloaded it. Click **Access log** for each view and download, with the date, browser and IP address. You’re also emailed the first time it’s downloaded.',
+          text: 'To keep the data private, the link alone doesn’t open the package. When your client opens it, they click **Email me a code** and enter the 6-digit code sent to an address you emailed the link to. A code works once, for 15 minutes; after entering it they can download for 12 hours on that browser. If you copy the link and send it another way, email it from Benchtop too, or there’s nowhere to send the code.',
+        },
+        {
+          type: 'p',
+          text: 'Each package is listed under **Hand over data** with when its link works until, and whether the client has opened it and downloaded it. Click **Access log** for each view, code sent, code entered and download, with the date, browser and IP address. You’re also emailed the first time it’s downloaded.',
         },
         {
           type: 'list',
           items: [
             '**Never included:** other clients’ work, your team, time entries, lab stock and Sous Chef.',
-            '**Preview page** shows the page your client sees without logging a view.',
+            '**Preview page** shows the page your client sees, without a code and without logging a view. It only works while you’re signed in as an owner or admin.',
             '**Turn off link** stops it working at once and deletes the stored zip. The access log stays.',
             'Expired links stop working on their own, and their zip is deleted.',
           ],

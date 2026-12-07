@@ -6,6 +6,10 @@ import { readLogo } from '@/lib/logo-server'
 import { FORMAT_LABEL, PACKAGE_CATEGORY_KEYS, type PackageChoices } from '@/lib/export/model'
 import type { PackageContents } from '@/lib/export/client-scope'
 import { ViewBeacon } from '@/components/package/view-beacon'
+import { cookies } from 'next/headers'
+import { getContext } from '@/lib/auth/context'
+import { isTeamAdmin } from '@/lib/team-access'
+import { accessCookieName, hasAccess, maskEmail } from '@/lib/package-access-server'
 
 // Public page for a client data package link. The firm's client opens it to see what's in the package
 // and download it. The token is the only credential; views are logged by the page's script and downloads
@@ -57,14 +61,104 @@ function Notice({ title, text }: { title: string; text: string }) {
   )
 }
 
+function FirmHeader({ firmName, logo }: { firmName: string; logo: string | null }) {
+  return (
+    <div className="mb-8 flex items-center gap-3">
+      {logo
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={logo} alt={firmName} className="h-10 max-w-[200px] object-contain" />
+        : <span className="text-lg font-semibold text-gray-900">{firmName}</span>}
+    </div>
+  )
+}
+
+const CODE_ERRORS: Record<string, string> = {
+  wrong: 'That code isn’t right. Check the newest email and try again.',
+  expired: 'That code has run out, or was tried too many times. Send a new one.',
+  too_many: 'Too many codes have been sent today. Try again tomorrow.',
+  failed: 'The email couldn’t be sent. Try again in a moment.',
+  no_recipient: 'Choose the address to send the code to.',
+}
+
+/** Before the package opens: a one-time code emailed to an address the link was sent to */
+function AccessGate({ token, firmName, logo, clientName, recipients, sent, to, codeError }: {
+  token: string; firmName: string; logo: string | null; clientName: string; recipients: string[]
+  sent?: string; to: number; codeError?: string
+}) {
+  const base = `/package/${encodeURIComponent(token)}`
+  const email = recipients[to] ?? recipients[0]
+  const button = 'inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700'
+  return (
+    <Shell>
+      <ViewBeacon token={token} />
+      <FirmHeader firmName={firmName} logo={logo} />
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 sm:p-8 max-w-md">
+        <Lock size={22} className="text-gray-400" />
+        <h1 className="mt-3 text-xl font-semibold text-gray-900">Data package for {clientName}</h1>
+
+        {recipients.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-500">
+            To keep it private, this package opens with a code emailed to the address it was sent to. It hasn’t been
+            emailed to anyone yet, so ask {firmName} to send it to you.
+          </p>
+        ) : sent ? (
+          <>
+            <p className="mt-2 text-sm text-gray-500">
+              {sent === 'recent' ? 'A code was just sent to' : 'We emailed a 6-digit code to'} <b className="text-gray-700">{maskEmail(email)}</b>.
+              It works for 15 minutes.
+            </p>
+            {codeError && <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{CODE_ERRORS[codeError] ?? CODE_ERRORS.wrong}</p>}
+            <form method="post" action={`${base}/verify`} className="mt-5 space-y-3">
+              <input type="hidden" name="to" value={to} />
+              <label className="block">
+                <span className="block text-xs font-medium text-gray-600 mb-1">Code</span>
+                <input name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7}
+                  placeholder="123 456" className="w-40 px-3 py-2 text-lg tracking-widest font-mono border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </label>
+              <button type="submit" className={button}>Open package</button>
+            </form>
+            <form method="post" action={`${base}/code`} className="mt-4">
+              <input type="hidden" name="to" value={to} />
+              <button type="submit" className="text-sm text-blue-600 hover:underline">Send a new code</button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-gray-500">
+              To keep your data private, we’ll email a code to the address {firmName} sent this package to.
+            </p>
+            {codeError && <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{CODE_ERRORS[codeError] ?? CODE_ERRORS.failed}</p>}
+            <form method="post" action={`${base}/code`} className="mt-5 space-y-3">
+              {recipients.length > 1 ? (
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-medium text-gray-600 mb-1">Send it to</legend>
+                  {recipients.map((r, i) => (
+                    <label key={i} className="flex items-center gap-2 text-sm text-gray-700">
+                      <input type="radio" name="to" value={i} defaultChecked={i === to} /> {maskEmail(r)}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <>
+                  <input type="hidden" name="to" value={0} />
+                  <p className="text-sm text-gray-700">{maskEmail(recipients[0])}</p>
+                </>
+              )}
+              <button type="submit" className={button}>Email me a code</button>
+            </form>
+          </>
+        )}
+      </div>
+    </Shell>
+  )
+}
+
 export default async function PackagePage({ params, searchParams }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ error?: string; preview?: string }>
+  searchParams: Promise<{ error?: string; preview?: string; sent?: string; to?: string; code_error?: string }>
 }) {
   const { token } = await params
-  const { error, preview } = await searchParams
-  // The firm looking at what their client will see: not logged, and the download is off
-  const isPreview = preview === '1'
+  const { error, preview, sent, to, code_error: codeError } = await searchParams
   const found = await lookupPackage(token)
   if (!found) return <Notice title="Link not found" text="Check that you copied the whole link, or ask whoever sent it for a new one." />
 
@@ -74,6 +168,21 @@ export default async function PackagePage({ params, searchParams }: {
   if (state === 'building') return <Notice title="Not quite ready" text={`${firmName} is still preparing this package. Try again in a few minutes.`} />
 
   const logo = await logoDataUri(pkg.accountId, found.logoPath)
+
+  // An admin of the firm previewing what their client sees: no code, not logged, and the download is off.
+  // Anyone else adding ?preview=1 gets the ordinary page.
+  let isPreview = false
+  if (preview === '1') {
+    const viewer = (await getContext().catch(() => null))?.ctx
+    isPreview = !!viewer && viewer.account.id === pkg.accountId && isTeamAdmin(viewer.role)
+  }
+  const unlocked = isPreview || hasAccess(pkg.id, (await cookies()).get(accessCookieName(pkg.id))?.value)
+  if (!unlocked) {
+    return (
+      <AccessGate token={token} firmName={firmName} logo={logo} clientName={pkg.clientName} recipients={pkg.recipients}
+        sent={sent} to={Number(to ?? 0) || 0} codeError={codeError} />
+    )
+  }
   const contents = pkg.contents as Partial<PackageContents> & { panels?: number }
   const counts = contents.counts
   const choices = (pkg.options as { choices?: PackageChoices }).choices
@@ -102,12 +211,7 @@ export default async function PackagePage({ params, searchParams }: {
           Preview: this is the page your client sees. Opening it here isn’t logged, and the download is turned off.
         </p>
       )}
-      <div className="mb-8 flex items-center gap-3">
-        {logo
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={logo} alt={firmName} className="h-10 max-w-[200px] object-contain" />
-          : <span className="text-lg font-semibold text-gray-900">{firmName}</span>}
-      </div>
+      <FirmHeader firmName={firmName} logo={logo} />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="p-6 sm:p-8">

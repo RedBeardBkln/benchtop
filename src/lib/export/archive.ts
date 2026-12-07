@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import type { ExportData } from './data'
 import { assignDocPaths, buildExportFiles, buildReadme, panelJobs, safeName, type Clock } from './build'
 import type { ExportChoices, ExportFile, PanelJob } from './model'
+import type { DocBranding } from './branding'
 
 /** What went into an export, for the export log */
 export type ExportSummary = Record<string, number>
@@ -32,8 +33,10 @@ export async function buildExportArchive(opts: {
   dateStamp: string
   fetchDoc: (filePath: string) => Promise<Uint8Array | null>
   budgetBytes?: number
+  /** Letterhead for every file made (client data packages): the firm at the top, Benchtop at the foot */
+  branding?: DocBranding
 }): Promise<{ fileName: string; root: string; bytes: Buffer; panels: PanelJob[]; summary: ExportSummary }> {
-  const { data, choices, clock, dateStamp, fetchDoc, budgetBytes = STAGED_ZIP_BUDGET_BYTES } = opts
+  const { data, choices, clock, dateStamp, fetchDoc, budgetBytes = STAGED_ZIP_BUDGET_BYTES, branding } = opts
   // A client package is named for the client; it's theirs, not a Benchtop export
   const root = data.audience?.kind === 'client'
     ? `${safeName(data.audience.clientName, 60)} data package ${dateStamp}`
@@ -53,13 +56,13 @@ export async function buildExportArchive(opts: {
   const render = async (file: ExportFile) => {
     if (file.kind === 'workbook') {
       const { renderWorkbook } = await import('./render-xlsx')
-      add(`${file.book.path}.xlsx`, await renderWorkbook(file.book))
+      add(`${file.book.path}.xlsx`, await renderWorkbook(file.book, branding))
     } else if (file.format === 'docx') {
       const { renderDocx } = await import('./render-docx')
-      add(`${file.report.path}.docx`, await renderDocx(file.report))
+      add(`${file.report.path}.docx`, await renderDocx(file.report, branding))
     } else {
       const { renderPdf } = await import('./render-pdf')
-      add(`${file.report.path}.pdf`, await renderPdf(file.report))
+      add(`${file.report.path}.pdf`, await renderPdf(file.report, branding))
     }
   }
   // The one file that lists the documents, built last so it only points at the ones actually included
@@ -93,7 +96,7 @@ export async function buildExportArchive(opts: {
   }
 
   const panels = choices.nfp === 'skip' ? [] : panelJobs(data, choices.nfp)
-  folder.file('README.txt', buildReadme({ data, clock, choices, panels: panels.length, missingDocs: missing, leftOutDocs: leftOut }))
+  folder.file('README.txt', buildReadme({ data, clock, choices, panels: panels.length, missingDocs: missing, leftOutDocs: leftOut, branding }))
 
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } })
   const summary: ExportSummary = {

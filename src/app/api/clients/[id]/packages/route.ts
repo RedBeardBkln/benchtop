@@ -10,6 +10,7 @@ import { getAppOrigin } from '@/lib/app-url'
 import { loadExportData } from '@/lib/export/data'
 import { makeClock } from '@/lib/export/build'
 import { buildExportArchive } from '@/lib/export/archive'
+import { buildDocBranding } from '@/lib/export/branding-server'
 import { packageContents, scopeToClient } from '@/lib/export/client-scope'
 import { EXPORT_CATEGORIES, PACKAGE_CATEGORY_KEYS, packageExportChoices, type PackageChoices } from '@/lib/export/model'
 import {
@@ -65,6 +66,8 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       bytes: row.bytes,
       fileName: row.fileName,
       message: row.message,
+      // The addresses that can be sent the code that opens it
+      recipients: row.recipients,
       options: row.options,
       contents: row.contents,
       link: token ? packageLink(origin, token) : null,
@@ -106,8 +109,17 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }
 
     const clock = makeClock(timeZone ?? ctx.profile?.timezone ?? undefined)
+    // Every file carries the firm's letterhead and Benchtop's footer
+    const branding = await buildDocBranding({
+      accountId: ctx.account.id,
+      accountName: ctx.account.name,
+      teamLogoPath: ctx.account.logoPath,
+      profile: ctx.profile,
+      email: ctx.user.email,
+    })
     const archive = await buildExportArchive({
       data,
+      branding,
       choices: packageExportChoices(choices),
       clock,
       dateStamp: clock.wall(data.generatedAt)!.toISOString().slice(0, 10),

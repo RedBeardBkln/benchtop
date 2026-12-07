@@ -22,7 +22,7 @@ const EXPIRY_DAYS = [30, 7, 14, 90]
 
 type Contact = { name: string; email: string | null }
 
-type PackageEvent = { kind: 'viewed' | 'downloaded' | 'emailed'; at: string; ip: string | null; userAgent: string | null; detail: string | null }
+type PackageEvent = { kind: 'viewed' | 'code_sent' | 'code_failed' | 'unlocked' | 'downloaded' | 'emailed'; at: string; ip: string | null; userAgent: string | null; detail: string | null }
 
 type ClientPackage = {
   id: string
@@ -33,6 +33,8 @@ type ClientPackage = {
   revokedAt: string | null
   bytes: number | null
   message: string | null
+  /** Who the link was emailed to: the code that opens the package can only go to them */
+  recipients: string[]
   options: { choices?: PackageChoices; includeCosts?: boolean }
   contents: { counts?: { projects: number; formulations: number; ingredients: number; suppliers: number; documents: number }; panels?: number }
   link: string | null
@@ -178,7 +180,7 @@ function PackageDialog({ clientId, clientName, contacts, onClose }: { clientId: 
       const list = queryClient.getQueryData<ClientPackage[]>(['client-packages', clientId])
       setDone(list?.find(x => x.id === created.id) ?? {
         id: created.id, state: 'ready', createdAt: new Date().toISOString(), createdByEmail: null, expiresAt: '', revokedAt: null,
-        bytes: null, message: null, options: {}, contents: {}, link: created.link, events: [],
+        bytes: null, message: null, recipients: [], options: {}, contents: {}, link: created.link, events: [],
       })
       setStatus(null)
     } catch (e) {
@@ -195,7 +197,7 @@ function PackageDialog({ clientId, clientName, contacts, onClose }: { clientId: 
             <h3 className="text-base font-semibold text-gray-900">{done ? 'Package ready' : `Package data for ${clientName}`}</h3>
             <p className="text-sm text-gray-500 mt-0.5">
               {done
-                ? 'Send this link to your client. You’ll see here when they open it and download it.'
+                ? 'Email the link to your client. It opens with a code we email to the same addresses, and you’ll see here when they open it and download it.'
                 : 'Bundles everything you hold for this client into one zip they download from a private link.'}
             </p>
           </div>
@@ -206,12 +208,18 @@ function PackageDialog({ clientId, clientName, contacts, onClose }: { clientId: 
 
         {done ? (
           <>
-            {done.link && <CopyLink link={done.link} />}
             <div>
-              <div className="text-xs font-medium text-gray-600 mb-1.5">Or email it from Benchtop</div>
+              <div className="text-xs font-medium text-gray-600 mb-1.5">Email the link</div>
               <EmailLink clientId={clientId} pkg={done} contacts={contacts}
                 onSent={() => queryClient.invalidateQueries({ queryKey: ['client-packages', clientId] })} />
             </div>
+            {done.link && (
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-gray-600">Link</div>
+                <CopyLink link={done.link} />
+                <p className="text-xs text-gray-500">If you send the link yourself, email it from Benchtop too (or first), so your client can get the code that opens it.</p>
+              </div>
+            )}
             <div className="flex justify-end pt-1">
               <button type="button" onClick={onClose} className={btnSecondary}>Done</button>
             </div>
@@ -302,7 +310,17 @@ const STATE_BADGE: Record<ClientPackage['state'], { label: string; cls: string }
   revoked: { label: 'Turned off', cls: 'bg-gray-100 text-gray-500' },
 }
 
-const EVENT_LABEL: Record<PackageEvent['kind'], string> = { viewed: 'Opened the link', downloaded: 'Downloaded', emailed: 'Link emailed' }
+const EVENT_LABEL: Record<PackageEvent['kind'], string> = {
+  viewed: 'Opened the link', code_sent: 'Access code emailed', code_failed: 'Wrong code entered', unlocked: 'Entered the code',
+  downloaded: 'Downloaded', emailed: 'Link emailed',
+}
+
+/** Who can get the code that opens it; a warning when nobody can yet */
+function Recipients({ list }: { list: string[] }) {
+  return list.length
+    ? <p className="text-xs text-gray-500">Access codes go to {list.join(', ')}.</p>
+    : <p className="text-xs text-amber-700">Not emailed yet. The package opens with a code sent to the addresses you email the link to, so email it before your client opens it.</p>
+}
 
 function PackageCard({ clientId, pkg, contacts }: { clientId: string; pkg: ClientPackage; contacts: Contact[] }) {
   const queryClient = useQueryClient()
@@ -353,6 +371,7 @@ function PackageCard({ clientId, pkg, contacts }: { clientId: string; pkg: Clien
       {pkg.state === 'ready' && pkg.link && (
         <div className="mt-2 space-y-2">
           <CopyLink link={pkg.link} />
+          <Recipients list={pkg.recipients} />
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <button type="button" onClick={() => setShowEmail(v => !v)} className="inline-flex items-center gap-1 text-blue-600 hover:underline">
               <Mail size={12} /> Email link
@@ -393,7 +412,8 @@ function PackageCard({ clientId, pkg, contacts }: { clientId: string; pkg: Clien
                 <li key={i} className="text-xs text-gray-600">
                   <span className="text-gray-400 tabular-nums">{when(e.at)}</span>{' · '}
                   <span className={e.kind === 'downloaded' ? 'font-medium text-gray-900' : ''}>{EVENT_LABEL[e.kind]}</span>
-                  {e.kind === 'emailed' && e.detail ? ` to ${e.detail}` : ''}
+                  {(e.kind === 'emailed' || e.kind === 'code_sent') && e.detail ? ` to ${e.detail}` : ''}
+                  {e.kind === 'unlocked' && e.detail ? ` (code sent to ${e.detail})` : ''}
                   {e.kind !== 'emailed' && (e.ip || e.userAgent) && (
                     <span className="text-gray-400">{' · '}{[browserOf(e.userAgent), e.ip].filter(Boolean).join(', ')}</span>
                   )}

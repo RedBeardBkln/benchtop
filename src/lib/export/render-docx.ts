@@ -1,9 +1,10 @@
 import {
-  AlignmentType, BorderStyle, Document, Footer, HeadingLevel, LevelFormat, Packer, PageBreak, PageNumber,
-  Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
+  AlignmentType, BorderStyle, Document, ExternalHyperlink, Footer, Header, HeadingLevel, ImageRun, LevelFormat, Packer,
+  PageBreak, PageNumber, Paragraph, ShadingType, Tab, TabStopType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType,
 } from 'docx'
 import { fitsOnPage, type Block, type Column, type Report } from './model'
 import { xmlSafe } from './pdf-text'
+import { fitImage, type BrandImage, type DocBranding } from './branding'
 
 // US Letter portrait with 0.75" margins: 7" of text width, in twentieths of a point
 const TEXT_WIDTH = 7 * 1440
@@ -70,9 +71,62 @@ function blockToDocx(b: Block): Array<Paragraph | Table> {
   }
 }
 
-export async function renderDocx(report: Report): Promise<Buffer> {
+const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+const image = (img: BrandImage, height: number, maxWidth: number) => {
+  const { width, height: h } = fitImage(img, height, maxWidth)
+  return new ImageRun({ type: 'png', data: img.png, transformation: { width: Math.round(width), height: Math.round(h) } })
+}
+
+/** The firm's logo (or name) on the left and its details on the right, at the top of every page */
+function letterhead(b: DocBranding): Header {
+  const half = Math.round(TEXT_WIDTH / 2)
+  const cell = (children: Paragraph[]) => new TableCell({
+    width: { size: half, type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, children,
+    borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D1D5DB' } },
+    margins: { bottom: 100 },
+  })
+  return new Header({
+    children: [
+      new Table({
+        width: { size: TEXT_WIDTH, type: WidthType.DXA },
+        columnWidths: [half, half],
+        borders: { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER, insideHorizontal: NO_BORDER, insideVertical: NO_BORDER },
+        rows: [new TableRow({
+          children: [
+            cell([new Paragraph({
+              children: b.firm.logo ? [image(b.firm.logo, 40, 220)] : runs(b.firm.company, { bold: true, size: 26 }),
+            })]),
+            cell([
+              ...(b.firm.logo ? [new Paragraph({ alignment: AlignmentType.RIGHT, children: runs(b.firm.company, { bold: true, size: 18 }) })] : []),
+              ...b.firm.lines.map(l => new Paragraph({ alignment: AlignmentType.RIGHT, children: runs(l, { color: GRAY, size: 16 }) })),
+            ]),
+          ],
+        })],
+      }),
+      new Paragraph({ children: [] }),
+    ],
+  })
+}
+
+/** The Benchtop logo and website on the left, the page number on the right, at the foot of every page */
+function brandFooter(b: DocBranding, title: string): Footer {
+  return new Footer({
+    children: [new Paragraph({
+      tabStops: [{ type: TabStopType.RIGHT, position: TEXT_WIDTH }],
+      border: { top: { style: BorderStyle.SINGLE, size: 4, color: 'E5E7EB', space: 6 } },
+      children: [
+        image(b.benchtop.logo, 9, 80),
+        new TextRun({ text: '  ', size: 15 }),
+        new ExternalHyperlink({ link: b.benchtop.url, children: [new TextRun({ text: b.benchtop.label, color: GRAY, size: 15 })] }),
+        new TextRun({ children: [new Tab(), `${xmlSafe(title)} · Page `, PageNumber.CURRENT], color: GRAY, size: 15 }),
+      ],
+    })],
+  })
+}
+
+export async function renderDocx(report: Report, branding?: DocBranding): Promise<Buffer> {
   const doc = new Document({
-    creator: 'Benchtop',
+    creator: branding?.firm.company ?? 'Benchtop',
     title: report.title,
     styles: {
       default: { document: { run: { font: 'Calibri', size: 20 } } },
@@ -90,9 +144,10 @@ export async function renderDocx(report: Report): Promise<Buffer> {
       ],
     },
     sections: [{
-      properties: { page: { margin: { top: 1080, bottom: 1080, left: 1080, right: 1080 } } },
+      properties: { page: { margin: { top: 1080, bottom: 1080, left: 1080, right: 1080, header: 500, footer: 500 } } },
+      ...(branding ? { headers: { default: letterhead(branding) } } : {}),
       footers: {
-        default: new Footer({
+        default: branding ? brandFooter(branding, report.title) : new Footer({
           children: [new Paragraph({
             alignment: AlignmentType.RIGHT,
             children: [

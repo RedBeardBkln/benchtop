@@ -9,6 +9,7 @@ import { TIME_ACTIVITIES } from '@/lib/time-tracking'
 import { buildNfpModel, nfpModelSchema } from '@/lib/nfp-model'
 import type { ExportClient, ExportData, ExportFormulation, ExportIngredient } from './data'
 import { EXPORT_CATEGORIES, FORMAT_LABEL, type ExportAudience } from './model'
+import { firmText, type DocBranding } from './branding'
 import type { Block, Column, ExportChoices, ExportFile, PanelFormat, PanelJob, Report, Section, SectionSheet, Workbook } from './model'
 
 // ---------- Shared helpers ----------
@@ -952,6 +953,8 @@ export function buildReadme(opts: {
   missingDocs: string[]
   /** Documents left out to keep the zip under the size it can be downloaded at */
   leftOutDocs?: string[]
+  /** A client package's letterhead: the firm's details head the README, Benchtop's site ends it */
+  branding?: DocBranding
 }): string {
   const { data, clock, choices, panels, missingDocs, leftOutDocs = [] } = opts
   if (data.audience?.kind === 'client') return clientReadme({ ...opts, audience: data.audience })
@@ -1001,7 +1004,7 @@ export function buildReadme(opts: {
 
 /** The README of a client data package: what's in it, written for the client */
 function clientReadme(opts: Parameters<typeof buildReadme>[0] & { audience: Extract<ExportAudience, { kind: 'client' }> }): string {
-  const { data, clock, choices, panels, missingDocs, leftOutDocs = [], audience } = opts
+  const { data, clock, choices, panels, missingDocs, leftOutDocs = [], audience, branding } = opts
   const families = new Set(data.formulations.map(f => f.familyId)).size
   const docs = data.ingredients.reduce((sum, i) => sum + i.docs.length, 0) - missingDocs.length - leftOutDocs.length
   const as = (k: keyof ExportChoices) => `(${FORMAT_LABEL[choices[k]]})`
@@ -1014,10 +1017,11 @@ function clientReadme(opts: Parameters<typeof buildReadme>[0] & { audience: Extr
     ['documents', `- Ingredient documents: ${plural(docs, 'spec sheet or COA', 'spec sheets and COAs')} in their original format, in the Ingredient documents folder`],
   ]
   const lines = [
+    ...(branding ? [...firmText(branding), '', ''] : []),
     title,
     '='.repeat(title.length),
     '',
-    `Prepared by: ${audience.firmName}`,
+    `Prepared by: ${branding?.firm.company ?? audience.firmName}`,
     `Date: ${clock.dateTime(data.generatedAt)}`,
     '',
     'What is included',
@@ -1037,5 +1041,6 @@ function clientReadme(opts: Parameters<typeof buildReadme>[0] & { audience: Extr
   if (missingDocs.length) {
     lines.push('', 'Documents that could not be included', '------------------------------------', ...missingDocs.map(d => `- ${d}`))
   }
+  if (branding) lines.push('', '--', `Prepared with Benchtop: ${branding.benchtop.url}`)
   return lines.join('\r\n') + '\r\n'
 }

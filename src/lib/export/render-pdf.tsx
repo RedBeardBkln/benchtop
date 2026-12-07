@@ -1,6 +1,7 @@
-import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { fitsOnPage, type Block, type Column, type Report } from './model'
 import { pdfSafe } from './pdf-text'
+import { fitImage, type BrandImage, type DocBranding } from './branding'
 
 // No hyphenation: it splits emails, codes and ingredient names ("alp-bio.com"). Only a token too long for
 // a column (a long URL; IDs are 36 characters) may break, after a / ? & or - where it has one, so it can't
@@ -41,7 +42,57 @@ const s = StyleSheet.create({
   // Line height is set per text style, never on the page: inherited into this fixed, absolutely placed footer
   // it sends react-pdf's layout off the rails on some pages ("unsupported number: -7.57e+21")
   footer: { position: 'absolute', bottom: 26, left: 50, right: 50, fontSize: 8, color: '#9CA3AF', textAlign: 'right' },
+  // Letterhead (client data packages): the firm across the top of every page, Benchtop along the foot
+  brandedPage: { paddingTop: 92, paddingBottom: 62 },
+  letterhead: {
+    position: 'absolute', top: 26, left: 50, right: 50, flexDirection: 'row', justifyContent: 'space-between',
+    alignItems: 'center', borderBottomWidth: 0.5, borderColor: '#D1D5DB', paddingBottom: 8,
+  },
+  firmName: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: '#111827' },
+  firmInfo: { alignItems: 'flex-end', maxWidth: '55%' },
+  firmCompany: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#111827', textAlign: 'right' },
+  firmLine: { fontSize: 8, color: '#6B7280', textAlign: 'right', marginTop: 1.5 },
+  brandFooter: {
+    position: 'absolute', bottom: 24, left: 50, right: 50, flexDirection: 'row', justifyContent: 'space-between',
+    alignItems: 'center', borderTopWidth: 0.5, borderColor: '#E5E7EB', paddingTop: 6,
+  },
+  brandLeft: { flexDirection: 'row', alignItems: 'center' },
+  brandUrl: { fontSize: 7.5, color: '#6B7280', marginLeft: 6, textDecoration: 'none' },
+  pageNo: { fontSize: 7.5, color: '#9CA3AF', textAlign: 'right' },
 })
+
+const pdfImage = (img: BrandImage) => ({ data: Buffer.from(img.png), format: 'png' as const })
+
+/** The firm's logo (or name) and details, fixed at the top of every page */
+function Letterhead({ b }: { b: DocBranding }) {
+  const logo = b.firm.logo
+  const size = logo ? fitImage(logo, 30, 170) : null
+  return (
+    <View style={s.letterhead} fixed>
+      {logo && size
+        ? <Image src={pdfImage(logo)} style={{ width: size.width, height: size.height }} />
+        : <Text style={s.firmName}>{pdfSafe(b.firm.company)}</Text>}
+      <View style={s.firmInfo}>
+        {logo && <Text style={s.firmCompany}>{pdfSafe(b.firm.company)}</Text>}
+        {b.firm.lines.map((l, i) => <Text key={i} style={s.firmLine}>{pdfSafe(l)}</Text>)}
+      </View>
+    </View>
+  )
+}
+
+/** The Benchtop logo and website, with the page number, fixed at the foot of every page */
+function BrandFooter({ b, title }: { b: DocBranding; title: string }) {
+  const size = fitImage(b.benchtop.logo, 7, 60)
+  return (
+    <View style={s.brandFooter} fixed>
+      <View style={s.brandLeft}>
+        <Image src={pdfImage(b.benchtop.logo)} style={{ width: size.width, height: size.height }} />
+        <Link src={b.benchtop.url} style={s.brandUrl}>{b.benchtop.label}</Link>
+      </View>
+      <Text style={s.pageNo} render={({ pageNumber, totalPages }) => pdfSafe(`${title} · Page ${pageNumber} of ${totalPages}`)} />
+    </View>
+  )
+}
 
 function TableView({ columns, rows, lead }: { columns: Column[]; rows: string[][]; lead?: React.ReactNode }) {
   const total = columns.reduce((sum, c) => sum + (c.width ?? 1), 0)
@@ -149,8 +200,8 @@ function splitPages(blocks: Block[]): Block[][] {
  * (every ingredient in one run took over a minute), and an empty <View break /> can send react-pdf's
  * layout off the rails ("unsupported number: -7e21").
  */
-export async function renderPdf(report: Report): Promise<Buffer> {
-  const footer = (
+export async function renderPdf(report: Report, branding?: DocBranding): Promise<Buffer> {
+  const footer = branding ? <BrandFooter b={branding} title={report.title} /> : (
     <Text
       style={s.footer}
       fixed
@@ -160,7 +211,8 @@ export async function renderPdf(report: Report): Promise<Buffer> {
   return renderToBuffer(
     <Document title={pdfSafe(report.title)} creator="Benchtop" producer="Benchtop">
       {splitPages(report.blocks).map((blocks, i) => (
-        <Page key={i} size="LETTER" style={s.page} wrap>
+        <Page key={i} size="LETTER" style={branding ? [s.page, s.brandedPage] : s.page} wrap>
+          {branding && <Letterhead b={branding} />}
           {i === 0 && <Text style={[s.title, ...(report.subtitle ? [] : [s.titleOnly])]}>{pdfSafe(report.title)}</Text>}
           {i === 0 && report.subtitle ? <Text style={s.subtitle}>{pdfSafe(report.subtitle)}</Text> : null}
           {pdfBlocks(blocks)}

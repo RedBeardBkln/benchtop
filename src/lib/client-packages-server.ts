@@ -10,7 +10,8 @@ import type { PackageContents } from '@/lib/export/client-scope'
 
 // Client data packages (see db/schema/client-packages.ts): a zip handed to a client through a private
 // link. The zip lives in a private bucket only the server reads; the link page and the download are
-// public but need the link's token, and every view and download is logged for the firm.
+// public but need the link's token plus a one-time code emailed to the addresses the link was sent to
+// (lib/package-access-server.ts), and every view, code and download is logged for the firm.
 
 export const PACKAGE_BUCKET = 'client-packages'
 
@@ -122,15 +123,20 @@ export async function emailPackageLink(opts: {
     '',
     `Download it here: ${link}`,
     '',
-    `The link works until ${expires}.`,
+    `To keep it private, the page asks for a code, which we'll email to this address when you open it. The link works until ${expires}.`,
   ].join('\n')
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.5;color:#1f2937;max-width:560px">`
     + `<p>${escapeHtml(firmName)} has prepared a package of your data for ${escapeHtml(pkg.clientName)}: your projects and formulations, with their process steps and nutrition, the ingredients and suppliers they use, and related documents.</p>`
     + (pkg.message ? `<p style="white-space:pre-wrap;border-left:3px solid #d1d5db;padding-left:12px;color:#374151">${escapeHtml(pkg.message)}</p>` : '')
     + `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">View and download your data</a></p>`
-    + `<p style="color:#6b7280;font-size:13px">The link works until ${escapeHtml(expires)}. If the button doesn't work, paste this into your browser: ${escapeHtml(link)}</p></div>`
+    + `<p style="color:#6b7280;font-size:13px">To keep it private, the page asks for a code, which we'll email to this address when you open it. The link works until ${escapeHtml(expires)}. If the button doesn't work, paste this into your browser: ${escapeHtml(link)}</p></div>`
   const sent = await sendEmail({ to, subject, text, html, replyTo: replyTo ?? undefined })
-  if (sent) await db.insert(clientPackageEvents).values({ packageId: pkg.id, kind: 'emailed', detail: to.join(', ') })
+  if (sent) {
+    await db.insert(clientPackageEvents).values({ packageId: pkg.id, kind: 'emailed', detail: to.join(', ') })
+    // Only these addresses can be sent the code that opens the package
+    const recipients = [...new Set([...pkg.recipients, ...to.map(e => e.trim().toLowerCase())])]
+    await db.update(clientPackages).set({ recipients }).where(eq(clientPackages.id, pkg.id))
+  }
   return sent
 }
 

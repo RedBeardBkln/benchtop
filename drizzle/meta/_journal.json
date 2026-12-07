@@ -302,6 +302,13 @@
       "when": 1796657910636,
       "tag": "0042_client_packages",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796662125285,
+      "tag": "0043_package_access_codes",
+      "breakpoints": true
     }
   ]
 }
