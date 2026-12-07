@@ -49,7 +49,8 @@ export async function sendAccessCode(pkg: PackageRow, firmName: string, recipien
   const now = Date.now()
   const [{ recent, today }] = await db
     .select({
-      recent: sql<number>`count(*) filter (where ${clientPackageCodes.createdAt} > ${new Date(now - RESEND_GAP_MS)})::int`,
+      // A raw Date can't be sent in a sql template with postgres-js (it throws); pass it as text
+      recent: sql<number>`count(*) filter (where ${clientPackageCodes.createdAt} > ${new Date(now - RESEND_GAP_MS).toISOString()}::timestamptz)::int`,
       today: sql<number>`count(*)::int`,
     })
     .from(clientPackageCodes)

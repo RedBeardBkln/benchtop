@@ -16,6 +16,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const form = await req.formData().catch(() => null)
   const to = Number(form?.get('to') ?? 0)
   const result = await sendAccessCode(found.pkg, found.firmName, Number.isInteger(to) ? to : -1, req.headers)
+    .catch((e): 'error' => {
+      console.error('[client-package] could not send an access code', e)
+      return 'error'
+    })
   page.searchParams.set('to', String(to))
   // 'too_soon' means a code went out under a minute ago: show the code box as if just sent
   if (result === 'sent' || result === 'too_soon') page.searchParams.set('sent', result === 'sent' ? '1' : 'recent')

@@ -78,6 +78,7 @@ const CODE_ERRORS: Record<string, string> = {
   too_many: 'Too many codes have been sent today. Try again tomorrow.',
   failed: 'The email couldn’t be sent. Try again in a moment.',
   no_recipient: 'Choose the address to send the code to.',
+  error: 'Something went wrong on our side. Try again in a moment.',
 }
 
 /** Before the package opens: a one-time code emailed to an address the link was sent to */

@@ -19,6 +19,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const code = String(form?.get('code') ?? '').slice(0, 20)
   const to = String(form?.get('to') ?? '0')
   const result = await checkAccessCode(found.pkg, code, req.headers)
+    .catch((e): 'error' => {
+      console.error('[client-package] could not check an access code', e)
+      return 'error'
+    })
   if (result !== 'ok') {
     page.searchParams.set('to', to)
     page.searchParams.set('sent', '1')
