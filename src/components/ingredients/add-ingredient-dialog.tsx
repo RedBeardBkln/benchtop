@@ -11,6 +11,7 @@ import { readErrorMessage } from '@/lib/utils'
 import { discardStaged, uploadStaged } from '@/lib/upload-file'
 import { categoryOptions, subcategoryOptions, microCategoryOptions } from '@/lib/ingredient-categories'
 import { TaxonomyField, useTaxonomy } from './taxonomy-field'
+import { SupplierField, useSupplierNames } from './supplier-field'
 import { Term } from '@/components/term'
 import { BeakerWait } from '@/components/beaker-loader'
 
@@ -150,6 +151,8 @@ export function AddIngredientDialog({
   const category = watch('category')
   const subcategory = watch('subcategory')
   const microCategory = watch('microCategory')
+  const supplierName = watch('supplierName')
+  const supplierNames = useSupplierNames(open)
 
   useEffect(() => {
     if (open) {
@@ -307,6 +310,8 @@ export function AddIngredientDialog({
           labelName: data.labelName,
           brandName: data.brandName,
           supplierName: data.supplierName,
+          // Link to that supplier, adding it to Suppliers if it's new
+          linkSupplier: !!data.supplierName?.trim(),
           itemCode: data.itemCode,
           defaultCostPerKg: data.defaultCostPerKg ? parseFloat(data.defaultCostPerKg) : undefined,
           moisturePct: num(data.moisturePct),
@@ -358,6 +363,8 @@ export function AddIngredientDialog({
       }
       // A new category or subcategory becomes an option
       queryClient.invalidateQueries({ queryKey: ['ingredients', 'taxonomy'] })
+      // A supplier may have been added, and its ingredient count changed
+      queryClient.invalidateQueries({ queryKey: ['suppliers'] })
       reset()
       // The staged files now belong to the ingredient, so there's nothing to discard
       clearDocs(false)
@@ -568,12 +575,15 @@ export function AddIngredientDialog({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Supplier</label>
-                <input
-                  {...register('supplierName')}
-                  placeholder="e.g. Univar"
-                  data-tip="Plain text that helps tell this entry apart from others. To record a supplier’s price and pack size, link one on the ingredient’s Suppliers tab."
-                  className={inputClass}
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Supplier <span className="font-normal text-gray-400">(optional)</span>
+                </label>
+                <SupplierField
+                  value={supplierName ?? ''}
+                  onChange={v => setValue('supplierName', v)}
+                  active={supplierNames.active}
+                  archived={supplierNames.archived}
+                  inputClass={inputClass}
                 />
               </div>
               <div className="col-span-2">

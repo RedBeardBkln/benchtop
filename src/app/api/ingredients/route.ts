@@ -7,7 +7,10 @@ import {
   ingredientAllergens,
   ingredientCerts,
   formulationLines,
+  ingredientSuppliers,
+  suppliers,
 } from '@/lib/db/schema'
+import { findSupplierByName } from '@/lib/suppliers-server'
 import { and, desc, ilike, isNotNull, isNull, sql, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { duplicateResponse, findDuplicate, loadIdentityRows } from '@/lib/ingredient-duplicates'
@@ -99,6 +102,9 @@ const createSchema = z.object({
   labelName: z.string().trim().max(500).optional(),
   brandName: z.string().trim().max(255).optional(),
   supplierName: z.string().trim().max(255).optional(),
+  // Also link the ingredient to the supplier named above: the account's supplier with that name,
+  // or a new supplier when there isn't one. An archived supplier with that name isn't linked.
+  linkSupplier: z.boolean().default(false),
   itemCode: z.string().trim().max(100).optional(),
   // Grams per mL, for showing formula amounts by volume
   densityGPerMl: z.number().positive().max(100).optional(),
@@ -130,6 +136,11 @@ export async function POST(request: NextRequest) {
 
   const d = { ...parsed.data, name: formatIngredientName(parsed.data.name) }
   try {
+    // An existing supplier with this name is linked, and its spelling is used on the ingredient
+    const linkName = d.linkSupplier ? d.supplierName?.trim() : ''
+    const existingSupplier = linkName ? await findSupplierByName(ctx.account.id, linkName) : null
+    if (existingSupplier) d.supplierName = existingSupplier.name
+
     const dupe = await findDuplicate(ctx.account.id, d)
     if (dupe) return duplicateResponse(d, dupe)
 
@@ -140,29 +151,44 @@ export async function POST(request: NextRequest) {
     const subcategory = category ? canonicalTerm(d.subcategory, known.map(k => k.subcategory)) : null
     const microCategory = category ? canonicalTerm(d.microCategory, known.map(k => k.microCategory)) : null
 
-    const [row] = await db
-      .insert(ingredients)
-      .values({
-        accountId: ctx.account.id,
-        name: d.name,
-        sourceType: d.sourceType,
-        naturallyDerived: d.naturallyDerived,
-        notes: d.notes,
-        labelName: d.labelName || null,
-        brandName: d.brandName || null,
-        supplierName: d.supplierName || null,
-        itemCode: d.itemCode || null,
-        verification: 'unverified',
-        defaultCostPerKg: d.defaultCostPerKg?.toString(),
-        moisturePct: d.moisturePct?.toString(),
-        densityGPerMl: d.densityGPerMl?.toString(),
-        stockG: d.stockG?.toString(),
-        onHand: d.onHand,
-        category,
-        subcategory,
-        microCategory,
-      })
-      .returning()
+    const row = await db.transaction(async tx => {
+      const [created] = await tx
+        .insert(ingredients)
+        .values({
+          accountId: ctx.account.id,
+          name: d.name,
+          sourceType: d.sourceType,
+          naturallyDerived: d.naturallyDerived,
+          notes: d.notes,
+          labelName: d.labelName || null,
+          brandName: d.brandName || null,
+          supplierName: d.supplierName || null,
+          itemCode: d.itemCode || null,
+          verification: 'unverified',
+          defaultCostPerKg: d.defaultCostPerKg?.toString(),
+          moisturePct: d.moisturePct?.toString(),
+          densityGPerMl: d.densityGPerMl?.toString(),
+          stockG: d.stockG?.toString(),
+          onHand: d.onHand,
+          category,
+          subcategory,
+          microCategory,
+        })
+        .returning()
+
+      if (linkName && !existingSupplier?.archivedAt) {
+        let supplierId = existingSupplier?.id
+        if (!supplierId) {
+          const [s] = await tx
+            .insert(suppliers)
+            .values({ accountId: ctx.account.id, name: linkName })
+            .returning({ id: suppliers.id })
+          supplierId = s.id
+        }
+        await tx.insert(ingredientSuppliers).values({ ingredientId: created.id, supplierId })
+      }
+      return created
+    })
 
     return NextResponse.json(row, { status: 201 })
   } catch (err) {
