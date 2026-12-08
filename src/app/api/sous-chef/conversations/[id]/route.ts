@@ -7,6 +7,7 @@ import { isUuid, notFoundResponse } from '@/lib/tenancy'
 import { conversationPatchSchema } from '@/lib/sous-chef'
 import { loadConversations, resolveConversationLink, type SousChefScope } from '@/lib/sous-chef-server'
 import { loadProposalViews } from '@/lib/sous-chef-proposals-server'
+import { loadDocumentViews } from '@/lib/sous-chef-documents-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -38,14 +39,14 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
     .from(sousChefMessages)
     .where(eq(sousChefMessages.conversationId, conversation.id))
     .orderBy(sousChefMessages.createdAt)])
-  // Each proposal card sits under the reply that made it (one whose reply wasn't saved goes under the last)
-  const proposals = await loadProposalViews(conversation.id)
+  // Each proposal or document card sits under the reply that made it (one whose reply wasn't saved goes under the last)
+  const [proposals, documents] = await Promise.all([loadProposalViews(conversation.id), loadDocumentViews(conversation.id)])
   const lastAssistant = messages.findLast(m => m.role === 'assistant')?.id
+  const under = (messageId: string | null, m: { id: string }) => messageId === m.id || (!messageId && m.id === lastAssistant)
   const withProposals = messages.map(m => ({
     ...m,
-    proposals: proposals
-      .filter(p => p.messageId === m.id || (!p.messageId && m.id === lastAssistant))
-      .map(p => p.view),
+    proposals: proposals.filter(p => under(p.messageId, m)).map(p => p.view),
+    documents: documents.filter(d => under(d.messageId, m)).map(d => d.view),
   }))
   return NextResponse.json({ ...summary, messages: withProposals })
 }

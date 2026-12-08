@@ -118,9 +118,9 @@ type ProjectTarget = {
 }
 const projectTargets = (targets: unknown): ProjectTarget[] => (Array.isArray(targets) ? (targets as ProjectTarget[]) : [])
 
-const basisLabel = (b: string | undefined) => (b === 'per_serving' ? 'per serving' : 'per 100 g')
+export const basisLabel = (b: string | undefined) => (b === 'per_serving' ? 'per serving' : 'per 100 g')
 
-function targetText(t: { comparator?: string | null; value?: number | string | null; valueMax?: number | string | null; unit?: string | null }) {
+export function targetText(t: { comparator?: string | null; value?: number | string | null; valueMax?: number | string | null; unit?: string | null }) {
   const v = fmtNum(t.value, 4)
   const unit = t.unit ? ` ${t.unit}` : ''
   if (t.comparator === 'range') return `${v}–${fmtNum(t.valueMax, 4)}${unit}`
@@ -129,7 +129,7 @@ function targetText(t: { comparator?: string | null; value?: number | string | n
 }
 
 /** Process-step parameters as "Temp °C: 85; Time min: 10" */
-function paramsText(params: unknown): string {
+export function paramsText(params: unknown): string {
   if (!params || typeof params !== 'object') return ''
   const entries: string[] = []
   for (const [k, v] of Object.entries(params as Record<string, unknown>)) {

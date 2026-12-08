@@ -9,6 +9,7 @@ import { readErrorMessage } from '@/lib/utils'
 import { MESSAGE_MAX_CHARS, type ConversationLink, type LinkScope } from '@/lib/sous-chef'
 import { ChatMarkdown } from './chat-markdown'
 import { ProposalCard } from './proposal-card'
+import { DocumentCard } from './document-card'
 import { LIST_KEY, useSousChef } from './sous-chef-session'
 import { BeakerWait } from '@/components/beaker-loader'
 
@@ -46,6 +47,7 @@ export function ChatThread({ empty }: { empty: React.ReactNode }) {
             )}
             {m.content && <ChatMarkdown text={m.content} onInternalLink={followLink} />}
             {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} />)}
+            {m.documents?.map(d => <DocumentCard key={d.id} document={d} />)}
             {m.pending && (
               <BeakerWait label={m.content ? 'Writing…' : 'Thinking…'} className="items-start" />
             )}

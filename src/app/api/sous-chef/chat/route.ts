@@ -14,6 +14,7 @@ import {
 } from '@/lib/sous-chef-server'
 import { openAiErrorMessage, runOpenAiConversation } from '@/lib/sous-chef-openai'
 import { attachProposalsToMessage, describeProposalsForPrompt } from '@/lib/sous-chef-proposals-server'
+import { attachDocumentsToMessage } from '@/lib/sous-chef-documents-server'
 
 export const maxDuration = 300
 
@@ -94,13 +95,20 @@ export async function POST(req: NextRequest) {
       }
       // Proposals made this turn, tied to the reply once it's saved
       const proposalIds: string[] = []
+      // Documents made this turn, likewise
+      const documentIds: string[] = []
       const runTool = (block: { id: string; name: string; input: unknown }) => runSousChefTool(block, {
         scope,
         conversationId: conversation.id,
+        timeZone: ctx.profile?.timezone,
         onNote: note => send({ type: 'note', ...note }),
         onProposal: proposal => {
           proposalIds.push(proposal.id)
           send({ type: 'proposal', proposal })
+        },
+        onDocument: document => {
+          documentIds.push(document.id)
+          send({ type: 'document', document })
         },
       })
 
@@ -175,10 +183,10 @@ export async function POST(req: NextRequest) {
         send({ type: 'error', error })
       }
 
-      // A proposal card needs a reply to sit under, even when the model said nothing around it
+      // A proposal or document card needs a reply to sit under, even when the model said nothing around it
       let content = parts.join('\n\n').trim()
-      if (!content && proposalIds.length > 0) {
-        content = 'Here’s the change for you to review.'
+      if (!content && (proposalIds.length > 0 || documentIds.length > 0)) {
+        content = proposalIds.length > 0 ? 'Here’s the change for you to review.' : 'Here’s your document.'
         send({ type: 'text', text: content })
       }
       if (content) {
@@ -186,6 +194,7 @@ export async function POST(req: NextRequest) {
           .values({ conversationId: conversation.id, role: 'assistant', content, activity })
           .returning({ id: sousChefMessages.id })
         await attachProposalsToMessage(proposalIds, saved.id)
+        await attachDocumentsToMessage(documentIds, saved.id)
         await db.update(sousChefConversations).set({ updatedAt: new Date() })
           .where(eq(sousChefConversations.id, conversation.id))
         send({ type: 'done', messageId: saved.id })

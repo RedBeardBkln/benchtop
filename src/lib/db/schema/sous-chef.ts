@@ -71,6 +71,27 @@ export const sousChefProposals = pgTable('sous_chef_proposals', {
   check('sous_chef_proposals_status_chk', sql`${t.status} in ('pending', 'applied', 'declined', 'stale', 'reverted')`),
 ])
 
+// A document Sous Chef made in a conversation (a report, summary or table; see lib/sous-chef-documents.ts).
+// Stored as its content, with formulation and conversation data already filled in, and drawn as PDF,
+// Word or Excel each time it's downloaded. Private to the conversation's owner, like the conversation.
+export const sousChefDocuments = pgTable('sous_chef_documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').notNull().references(() => accounts.id),
+  userId: uuid('user_id').notNull(), // the conversation's owner
+  conversationId: uuid('conversation_id').notNull().references(() => sousChefConversations.id, { onDelete: 'cascade' }),
+  // The assistant turn that made it, once that turn is saved
+  messageId: uuid('message_id').references(() => sousChefMessages.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  // The format the person asked for; the others can be downloaded too
+  format: text('format').notNull(),
+  // StoredDocument
+  spec: jsonb('spec').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('sous_chef_documents_conversation_idx').on(t.conversationId, t.createdAt),
+  check('sous_chef_documents_format_chk', sql`${t.format} in ('pdf', 'docx', 'xlsx')`),
+])
+
 // The team's lab notebook: decisions, preferences, learnings and constraints Sous Chef (or a person)
 // recorded. Every live note is given to Sous Chef in every later conversation, across all projects;
 // a note tied to a project is hidden from members who can't see that project.

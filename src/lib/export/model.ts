@@ -129,6 +129,8 @@ export type Section =
   | { t: 'title'; text: string }
   | { t: 'fields'; fields: Array<[label: string, value: Cell]> }
   | { t: 'table'; title: string; columns: Column[]; rows: Cell[][]; emptyText?: string }
+  /** A line of text down column A (a paragraph or list item) */
+  | { t: 'text'; text: string; muted?: boolean }
 export type SectionSheet = { name: string; sections: Section[] }
 
 export type Workbook = { path: string; sheets: Array<Sheet | SectionSheet> }

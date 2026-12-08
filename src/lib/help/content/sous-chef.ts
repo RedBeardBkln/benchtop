@@ -69,6 +69,38 @@ export const sousChef: HelpSection = {
       ],
     },
     {
+      slug: 'documents',
+      title: 'Reports and documents',
+      summary: 'Ask Sous Chef for a report, summary or table, and download it as PDF, Word or Excel.',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Sous Chef can turn your formulations, their process steps and your conversations into a document to download, share or print. For example: “Make a PDF spec sheet for the Oat Bar v3 for our client”, “Put the nutrition of every iteration of this formulation side by side in Excel”, or “Write up what we decided in this conversation as a Word document”.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Ask for the document and say which format you want: PDF, Word or Excel. Without one, Sous Chef makes a PDF.',
+            'Sous Chef reads what it needs (formulations, projects, earlier conversations) and writes the document. A card with a download button appears under its reply.',
+            'Click `Download` for the format you asked for, or one of the other two formats next to it. The same document downloads in any of them.',
+            'Want changes? Ask, for example “Add the process steps” or “Leave out the costs”, and Sous Chef makes a new version.',
+          ],
+        },
+        {
+          type: 'terms',
+          items: [
+            { term: 'Formulation figures', text: 'Ingredient amounts, process steps, nutrition and targets are copied straight from the formulation when the document is made, not retyped by Sous Chef, so they match Benchtop exactly at that moment. Later changes to the formulation don’t change a document already made.' },
+            { term: 'Excel', text: 'Each table can go on its own sheet, with numbers kept as numbers so you can sort, filter and calculate with them.' },
+            { term: 'Letterhead', text: 'Documents meant for a client carry your team’s logo and contact details on every page, as client data packages do. Costs are left out of those unless you ask for them.' },
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Documents are private to you, like the conversation they were made in, and stay downloadable from that conversation until you delete it. Check a document before you send it outside the team.',
+        },
+      ],
+    },
+    {
       slug: 'beside-your-work',
       title: 'Sous Chef beside a project or formulation',
       summary: 'Link a conversation to an iteration, a whole formulation or a project, and jump between them without losing the chat.',

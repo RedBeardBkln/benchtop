@@ -134,6 +134,15 @@ function addSectionSheet(wb: ExcelJS.Workbook, sheet: SectionSheet, letterhead?:
       ws.getCell(r, 1).value = xmlSafe(s.text)
       ws.getCell(r, 1).font = { bold: true, size: 14 }
       r += 2
+    } else if (s.t === 'text') {
+      // Not counted toward column A's width: an unwrapped line runs on over the empty cells beside it
+      const cell = ws.getCell(r, 1)
+      cell.value = cellValue(s.text)
+      if (s.muted) cell.font = { color: { argb: 'FF6B7280' } }
+      r++
+      // A paragraph is followed by a gap, unless the next is another line of the same list
+      const next = sheet.sections[sheet.sections.indexOf(s) + 1]
+      if (next?.t !== 'text') r++
     } else if (s.t === 'fields') {
       // Empty fields are left out, as on a printed page
       for (const [label, value] of s.fields.filter(([, v]) => v != null && v !== '')) {

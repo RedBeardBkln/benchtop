@@ -1,12 +1,11 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
-  formulationLines, formulations, formulationTargets, ingredientAllergens, ingredientCerts, ingredientNutrients,
-  ingredients, nutrients, processSteps, projects, sousChefConversations, sousChefMessages, sousChefNotes, subIngredients,
+  formulations, ingredientAllergens, ingredientCerts, ingredientNutrients,
+  ingredients, nutrients, projects, sousChefConversations, sousChefMessages, sousChefNotes, subIngredients,
 } from '@/lib/db/schema'
-import { calcNutrientProfile } from '@/lib/formulation-calc'
 import { stageIndex } from '@/lib/staged-additions'
 import { describeStepLoss } from '@/lib/process-loss'
 import { categoryPath } from '@/lib/ingredient-categories'
@@ -18,6 +17,9 @@ import {
 } from '@/lib/sous-chef'
 import { proposalChangesSchema, type ProposalView } from '@/lib/sous-chef-proposals'
 import { createProposal } from '@/lib/sous-chef-proposals-server'
+import { loadFormulationDetail } from '@/lib/sous-chef-formulation'
+import { createDocumentSchema, DOCUMENT_FORMAT_LABEL, type DocumentView } from '@/lib/sous-chef-documents'
+import { createDocument } from '@/lib/sous-chef-documents-server'
 
 export type SousChefScope = TenantScope & { user: { id: string } }
 
@@ -204,6 +206,10 @@ type ToolEnv = {
   onNote: (note: { id: string; kind: SousChefNoteKind; content: string }) => void
   /** Called when a tool proposes a formulation change, so the chat can show it for approval */
   onProposal: (proposal: ProposalView) => void
+  /** Called when a tool makes a document, so the chat can offer it for download */
+  onDocument: (document: DocumentView) => void
+  /** The person's time zone, for dates in documents */
+  timeZone?: string | null
 }
 
 type ToolDef<S extends z.ZodType> = {
@@ -272,53 +278,10 @@ const TOOLS = [
     input: z.object({ formulationId: uuid }),
     label: () => 'Read a formulation',
     run: async ({ formulationId }, { scope }) => {
-      const f = await getOwnedFormulation(scope, formulationId)
-      if (!f) return { error: 'No formulation with that id' }
-      const [project] = await db.select({ name: projects.name, targets: projects.targets }).from(projects).where(eq(projects.id, f.projectId))
-      const iterations = await db
-        .select({ id: formulations.id, version: formulations.version, status: formulations.status, iterationNote: formulations.iterationNote })
-        .from(formulations)
-        .where(and(eq(formulations.familyId, f.familyId), eq(formulations.accountId, scope.account.id), ne(formulations.id, f.id), isNull(formulations.iterationArchivedAt)))
-        .orderBy(formulations.version)
-      const lines = await db
-        .select({
-          ingredientId: formulationLines.ingredientId, name: ingredients.name, onHand: ingredients.onHand,
-          moisturePct: ingredients.moisturePct, weightG: formulationLines.weightG, pct: formulationLines.pct,
-          minPct: formulationLines.minPct, maxPct: formulationLines.maxPct,
-          addedAfterStepId: formulationLines.addedAfterStepId, stagePct: formulationLines.stagePct,
-        })
-        .from(formulationLines)
-        .innerJoin(ingredients, eq(formulationLines.ingredientId, ingredients.id))
-        .where(eq(formulationLines.formulationId, f.id))
-        .orderBy(formulationLines.position)
-      const ids = [...new Set(lines.map(l => l.ingredientId))]
-      const [nutrientRows, allNutrients, steps, targets, costs] = await Promise.all([
-        ids.length
-          ? db.select({ ingredientId: ingredientNutrients.ingredientId, nutrientId: ingredientNutrients.nutrientId, amountPer100g: ingredientNutrients.amountPer100g })
-              .from(ingredientNutrients).where(inArray(ingredientNutrients.ingredientId, ids))
-          : Promise.resolve([]),
-        db.select({ id: nutrients.id, name: nutrients.name, unit: nutrients.unit, category: nutrients.category, dailyValueAmount: nutrients.dailyValueAmount })
-          .from(nutrients).orderBy(nutrients.displayOrder),
-        db.select({ id: processSteps.id, stepNo: processSteps.stepNo, instruction: processSteps.instruction, params: processSteps.params, lossType: processSteps.lossType, lossAmount: processSteps.lossAmount, lossUnit: processSteps.lossUnit, loss2Type: processSteps.loss2Type, loss2Amount: processSteps.loss2Amount, loss2Unit: processSteps.loss2Unit })
-          .from(processSteps).where(eq(processSteps.formulationId, f.id)).orderBy(processSteps.stepNo),
-        db.select({ nutrient: nutrients.name, label: formulationTargets.label, comparator: formulationTargets.comparator, value: formulationTargets.value, valueMax: formulationTargets.valueMax, unit: formulationTargets.unit, basis: formulationTargets.basis })
-          .from(formulationTargets).leftJoin(nutrients, eq(formulationTargets.nutrientId, nutrients.id))
-          .where(eq(formulationTargets.formulationId, f.id)),
-        getIngredientCosts(scope.account.id, ids),
-      ])
-      const servingSizeG = num(f.servingSizeG) ?? undefined
-      const calc = calcNutrientProfile({
-        lines: lines.map(l => ({
-          ingredientId: l.ingredientId,
-          weightG: Number(l.weightG),
-          moisturePct: num(l.moisturePct),
-          addedAfterStepId: l.addedAfterStepId,
-          nutrients: nutrientRows.filter(n => n.ingredientId === l.ingredientId).map(n => ({ nutrientId: n.nutrientId, amountPer100g: Number(n.amountPer100g) })),
-        })),
-        allNutrients: allNutrients.map(n => ({ ...n, dailyValueAmount: num(n.dailyValueAmount) })),
-        servingSizeG,
-        steps: steps.map(s => ({ id: s.id, lossType: s.lossType, lossAmount: num(s.lossAmount), lossUnit: s.lossUnit, loss2Type: s.loss2Type, loss2Amount: num(s.loss2Amount), loss2Unit: s.loss2Unit })),
-      })
+      const d = await loadFormulationDetail(scope, formulationId)
+      if (!d) return { error: 'No formulation with that id' }
+      const { f, project, iterations, lines, steps, targets, costs, calc } = d
+      const servingSizeG = d.servingSizeG ?? undefined
       return {
         id: f.id, name: f.name, version: f.version, status: f.status, projectId: f.projectId, project: project?.name,
         otherIterations: iterations,
@@ -413,6 +376,7 @@ const TOOLS = [
       const like = `%${query.trim().replace(/[%_\\]/g, m => `\\${m}`)}%`
       const rows = await db
         .select({
+          conversationId: sousChefConversations.id,
           conversation: sousChefConversations.title, role: sousChefMessages.role,
           content: sousChefMessages.content, at: sousChefMessages.createdAt,
         })
@@ -429,8 +393,71 @@ const TOOLS = [
       return rows.map(r => {
         const at = r.content.toLowerCase().indexOf(query.trim().toLowerCase())
         const start = Math.max(0, at - 300)
-        return { conversation: r.conversation, role: r.role, date: r.at.toISOString().slice(0, 10), excerpt: r.content.slice(start, start + 800) }
+        return { conversationId: r.conversationId, conversation: r.conversation, role: r.role, date: r.at.toISOString().slice(0, 10), excerpt: r.content.slice(start, start + 800) }
       })
+    },
+  }),
+  tool({
+    name: 'list_past_conversations',
+    description: 'List this person’s other Sous Chef conversations, most recent first: id, title, what each is linked to, and when it started and was last active.',
+    input: z.object({
+      linkedTo: uuid.optional().describe('Only conversations linked to this project, formulation (family id) or iteration'),
+    }),
+    label: () => 'Looked through your earlier conversations',
+    run: async ({ linkedTo }, { scope, conversationId }) => {
+      const rows = await loadConversations(scope)
+      return rows
+        .filter(c => c.id !== conversationId)
+        .filter(c => !linkedTo || [c.projectId, c.formulationFamilyId, c.formulationId].includes(linkedTo))
+        .slice(0, 100)
+        .map(c => ({
+          id: c.id, title: c.title, linkedTo: c.link ? `${c.link.scope}: ${c.link.name}` : null,
+          started: c.createdAt.toISOString().slice(0, 10), lastActive: c.updatedAt.toISOString().slice(0, 10),
+        }))
+    },
+  }),
+  tool({
+    name: 'read_past_conversation',
+    description: 'Read one of this person’s earlier Sous Chef conversations in full, to summarize it or build on it. Very long conversations are cut to their most recent messages.',
+    input: z.object({ conversationId: uuid.describe('An id from list_past_conversations or search_past_conversations') }),
+    label: () => 'Read an earlier conversation',
+    run: async ({ conversationId: id }, { scope }) => {
+      const [conv] = await loadConversations(scope, { id })
+      if (!conv) return { error: 'No conversation with that id' }
+      const messages = await db
+        .select({ role: sousChefMessages.role, content: sousChefMessages.content, at: sousChefMessages.createdAt })
+        .from(sousChefMessages)
+        .where(eq(sousChefMessages.conversationId, conv.id))
+        .orderBy(desc(sousChefMessages.createdAt))
+      // Newest first, up to about 60,000 characters, then back in order
+      const kept: typeof messages = []
+      let chars = 0
+      for (const m of messages) {
+        if (chars + m.content.length > 60000 && kept.length) break
+        kept.push(m)
+        chars += m.content.length
+      }
+      return {
+        id: conv.id, title: conv.title, linkedTo: conv.link ? `${conv.link.scope}: ${conv.link.name}` : null,
+        ...(kept.length < messages.length && { note: `Only the last ${kept.length} of ${messages.length} messages` }),
+        messages: kept.reverse().map(m => ({ role: m.role, date: m.at.toISOString().slice(0, 16).replace('T', ' '), content: m.content })),
+      }
+    },
+  }),
+  tool({
+    name: 'create_document',
+    description: 'Make a document the person can download: a report, summary, spec sheet, comparison, batch sheet, data table or a conversation write-up, as PDF, Word (docx) or Excel (xlsx). Write it from headings, paragraphs, lists, label/value fields and tables. For a formulation’s data (summary, ingredients, process steps, nutrition, targets) use a formulation block, which Benchtop fills in from the live record, rather than retyping the numbers; use a conversation block for a full transcript. Write plain text, not Markdown. The person can also download it in the other two formats. Returns what was made, or why it couldn’t be.',
+    input: createDocumentSchema,
+    label: ({ format, title }) => `Made a ${DOCUMENT_FORMAT_LABEL[format]} document: “${title}”`,
+    run: async (input, { scope, conversationId, onDocument, timeZone }) => {
+      const r = await createDocument(scope, conversationId, input, timeZone)
+      if (!r.ok) return { error: r.error }
+      onDocument(r.view)
+      return {
+        documentId: r.view.id,
+        status: `Shown to the person as a download card (${DOCUMENT_FORMAT_LABEL[r.view.format]}; they can also get it in the other formats). Don’t paste its contents into the reply.`,
+        contents: r.view.summary,
+      }
     },
   }),
   tool({

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ProposalView } from './sous-chef-proposals'
+import type { DocumentView } from './sous-chef-documents'
 
 // Sous Chef: Benchtop's AI product-development assistant. Pure pieces (no DB access) so they are
 // unit-testable and usable in client code: note kinds, input schemas and the system prompt.
@@ -78,6 +79,7 @@ export type SousChefEvent =
   | { type: 'activity'; label: string }
   | { type: 'note'; id: string; kind: SousChefNoteKind; content: string }
   | { type: 'proposal'; proposal: ProposalView }
+  | { type: 'document'; document: DocumentView }
   | { type: 'done'; messageId: string }
   | { type: 'error'; error: string }
 
@@ -98,6 +100,8 @@ The lab notebook: the team keeps notes (decisions, preferences, learnings, const
 Linking: whenever you mention one of the team's projects, formulations or iterations by name, make the name a Markdown link so the user can jump straight to it: [Name v2](/formulations/<iteration id>) for an iteration and [Project name](/projects/<project id>) for a project. Use only ids you got from your tools or from this conversation's context; never guess one.
 
 Changing formulations: you can propose changes to a formulation with propose_formulation_change (ingredient amounts, adding or removing ingredients, process steps and their measurements and losses, serving size, batch size, notes, name), either to the iteration itself or as a new iteration. Nothing is changed until the user approves it on the card shown in the chat, so never say a change has been made until the proposals list below shows it applied. Propose only when the user asks for a change or agrees to one you suggested; otherwise suggest it in words first. createNewIteration is your suggestion; the user chooses on the card whether to save it as a new iteration or over the iteration itself, and can revert a change saved over an iteration. Suggest a new iteration for a reformulation the team will want to compare against, and saving over the iteration for corrections and small tweaks the user asks for; a locked iteration can only get a new iteration. Read the formulation first, give amounts in grams (the % follows), and keep the batch total in mind. After proposing, tell the user briefly what you proposed and ask them to review it; mention any warnings it returned. If the user declines, ask what they would like instead. You can't change other data (projects, ingredients, the library); for those, tell the user what to change and where in Benchtop. Formulation amounts are grams with % of the batch; nutrient amounts are per 100 g in each nutrient's own unit.
+
+Documents: when the user asks for a report, summary, write-up, spec or batch sheet, comparison table, or anything to download, share or print, make it with create_document in the format they asked for: PDF, Word (docx) or Excel (xlsx), and PDF when they didn't say. Read what it needs first (formulations, projects, earlier conversations with list_past_conversations and read_past_conversation). Put formulation data in with formulation blocks rather than retyping figures, and choose only the parts the document needs. Use Excel for tabular data people will sort or calculate with, giving each table its own sheet. Leave costs out, and use the letterhead, for documents going to a client, unless the user says otherwise. Write the document for its reader: a clear title, a short summary up front, findings and recommendations where they help, and no chat asides. Afterwards, tell the user in a sentence or two what is in it; the download card appears under your reply, so don't repeat its contents or give a link.
 
 Write in US English. Be conversational and concise; use short headings, lists or a small table when they make an answer easier to use at the bench.`
 

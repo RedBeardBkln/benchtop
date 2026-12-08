@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { readErrorMessage } from '@/lib/utils'
 import { SOUS_CHEF_NOTE_KINDS, type ConversationLink, type SousChefEvent } from '@/lib/sous-chef'
 import type { ProposalView } from '@/lib/sous-chef-proposals'
+import type { DocumentView } from '@/lib/sous-chef-documents'
 import { NOTES_KEY } from './lab-notebook'
 
 // The Sous Chef chat you're in, kept above every page (in the root layout's providers) so it carries
@@ -25,6 +26,8 @@ export type ChatMessage = {
   aiLimit?: boolean
   /** Formulation changes this reply proposed, for the person to approve or decline */
   proposals?: ProposalView[]
+  /** Documents this reply made, to download */
+  documents?: DocumentView[]
 }
 
 export type ConversationSummary = {
@@ -233,6 +236,9 @@ export function SousChefProvider({ children }: { children: React.ReactNode }) {
           case 'proposal':
             patchLast(m => ({ ...m, proposals: [...(m.proposals ?? []), e.proposal] }))
             break
+          case 'document':
+            patchLast(m => ({ ...m, documents: [...(m.documents ?? []), e.document] }))
+            break
           case 'note':
             toast.success(`Recorded in the lab notebook: ${SOUS_CHEF_NOTE_KINDS[e.kind].label.toLowerCase()}`, { description: e.content })
             qc.invalidateQueries({ queryKey: NOTES_KEY })
@@ -256,7 +262,7 @@ export function SousChefProvider({ children }: { children: React.ReactNode }) {
       // Never leave an empty reply looking like silence
       patchLast(m => ({
         ...m, pending: false,
-        error: m.content || m.error || m.proposals?.length ? m.error : 'No reply came back. Try sending your message again.',
+        error: m.content || m.error || m.proposals?.length || m.documents?.length ? m.error : 'No reply came back. Try sending your message again.',
       }))
       qc.invalidateQueries({ queryKey: LIST_KEY })
     } catch (e) {
