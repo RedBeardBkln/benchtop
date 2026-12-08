@@ -10,6 +10,8 @@ import {
 } from '@/lib/clients-server'
 import { canEditClient, canManageClients, isTeamAdmin } from '@/lib/team-access'
 import { notFoundResponse, visibleProjects } from '@/lib/tenancy'
+import { clientLogoUrl, isAccountLogoPath } from '@/lib/logo'
+import { removeLogo } from '@/lib/logo-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -31,8 +33,11 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       .orderBy(desc(projects.updatedAt)),
   ])
 
+  const { logoPath, ...fields } = client
   return NextResponse.json({
-    ...client,
+    ...fields,
+    // Shown top left on documents made for the client
+    logoUrl: isAccountLogoPath(ctx.account.id, logoPath) ? clientLogoUrl(id, logoPath) : null,
     contacts,
     // Members see only the projects they have access to
     projects: visibleProjects(ctx, linked).map(({ client: _client, ...p }) => p),
@@ -122,5 +127,8 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     .where(and(eq(clientPackages.accountId, ctx.account.id), eq(clientPackages.clientId, id)))
   await db.delete(clients).where(and(eq(clients.id, id), eq(clients.accountId, ctx.account.id)))
   await removePackageFiles(packages).catch(e => console.error('[client-package] could not remove files of a deleted client', e))
+  if (isAccountLogoPath(ctx.account.id, loaded.client.logoPath)) {
+    await removeLogo(loaded.client.logoPath).catch(e => console.error('[logo] could not remove a deleted client’s logo', e))
+  }
   return new NextResponse(null, { status: 204 })
 }

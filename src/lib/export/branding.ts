@@ -1,5 +1,6 @@
-// Letterhead for the files of a client data package: the firm's logo and details in each file's header,
-// and the Benchtop logo and website in its footer. Pure types and helpers; the images are made in
+// Letterhead for documents a firm prepares (client data packages, Sous Chef's documents): the client's
+// logo top left and the firm's logo and details top right of each file's header, and the Benchtop logo
+// and website in its footer. Pure types and helpers; the images are made in
 // branding-server.ts.
 
 import { SITE_URL } from '@/lib/seo'
@@ -16,6 +17,12 @@ export type DocBranding = {
     /** Null when the firm has no logo (or it couldn't be read): the company name stands in */
     logo: BrandImage | null
   }
+  /** The client the document is for; null when it isn't for one */
+  client: {
+    name: string
+    /** Null when the client has no logo (or it couldn't be read): their name stands in */
+    logo: BrandImage | null
+  } | null
   benchtop: { logo: BrandImage; url: string; label: string }
 }
 

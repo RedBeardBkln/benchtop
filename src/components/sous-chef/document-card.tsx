@@ -49,15 +49,17 @@ export function DocumentCard({ document: doc }: { document: DocumentView }) {
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white text-sm p-3 flex flex-wrap items-center gap-3">
-      <div className="shrink-0 w-9 h-9 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center">
-        <Icon size={18} />
+    <div className="rounded-lg border border-gray-200 bg-white text-sm p-3 space-y-3">
+      <div className="flex items-start gap-3">
+        <div className="shrink-0 w-9 h-9 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center">
+          <Icon size={18} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-gray-900 break-words">{doc.title}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{DOCUMENT_FORMAT_LABEL[doc.format]} · {doc.summary}</p>
+        </div>
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-gray-900 truncate" title={doc.title}>{doc.title}</p>
-        <p className="text-xs text-gray-500">{DOCUMENT_FORMAT_LABEL[doc.format]} · {doc.summary}</p>
-      </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 pt-3">
         <button
           onClick={() => download(doc.format)} disabled={busy != null}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
@@ -65,13 +67,13 @@ export function DocumentCard({ document: doc }: { document: DocumentView }) {
           {busy === doc.format ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
           Download {DOCUMENT_FORMAT_LABEL[doc.format]}
         </button>
-        <span className="text-xs text-gray-400">or</span>
+        <span className="text-xs text-gray-500">Also as</span>
         {others.map(f => (
           <button
             key={f} onClick={() => download(f)} disabled={busy != null}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
-            {busy === f && <Loader2 size={12} className="animate-spin" />}
+            {busy === f ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
             {DOCUMENT_FORMAT_LABEL[f]}
           </button>
         ))}

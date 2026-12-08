@@ -77,7 +77,7 @@ const image = (img: BrandImage, height: number, maxWidth: number) => {
   return new ImageRun({ type: 'png', data: img.png, transformation: { width: Math.round(width), height: Math.round(h) } })
 }
 
-/** The firm's logo (or name) on the left and its details on the right, at the top of every page */
+/** The client's logo (or name) on the left, the firm's logo and details on the right, at the top of every page */
 function letterhead(b: DocBranding): Header {
   const half = Math.round(TEXT_WIDTH / 2)
   const cell = (children: Paragraph[]) => new TableCell({
@@ -94,10 +94,11 @@ function letterhead(b: DocBranding): Header {
         rows: [new TableRow({
           children: [
             cell([new Paragraph({
-              children: b.firm.logo ? [image(b.firm.logo, 40, 220)] : runs(b.firm.company, { bold: true, size: 26 }),
+              children: !b.client ? [] : b.client.logo ? [image(b.client.logo, 56, 260)] : runs(b.client.name, { bold: true, size: 26 }),
             })]),
             cell([
-              ...(b.firm.logo ? [new Paragraph({ alignment: AlignmentType.RIGHT, children: runs(b.firm.company, { bold: true, size: 18 }) })] : []),
+              ...(b.firm.logo ? [new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 60 }, children: [image(b.firm.logo, 32, 200)] })] : []),
+              new Paragraph({ alignment: AlignmentType.RIGHT, children: runs(b.firm.company, { bold: true, size: b.firm.logo ? 18 : 22 }) }),
               ...b.firm.lines.map(l => new Paragraph({ alignment: AlignmentType.RIGHT, children: runs(l, { color: GRAY, size: 16 }) })),
             ]),
           ],

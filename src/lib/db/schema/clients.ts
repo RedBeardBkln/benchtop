@@ -11,6 +11,8 @@ export const clients = pgTable('clients', {
   name: text('name').notNull(),
   website: text('website'),
   notes: text('notes'),
+  // The client's logo (docs bucket, account's _branding/ folder; see lib/logo): top left of documents made for them
+  logoPath: text('logo_path'),
   // Accounting
   legalName: text('legal_name'),
   taxId: text('tax_id'),

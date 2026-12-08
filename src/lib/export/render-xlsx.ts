@@ -31,47 +31,81 @@ function widthOf(v: Cell): number {
 }
 
 /**
- * Letterhead for a client data package's sheets (see branding.ts): the firm's logo, name and details
- * above the content, Benchtop's logo and website below it, and the same in the printed header and footer.
+ * Letterhead for branded sheets (see branding.ts): the client's logo (or name) top left, the firm's logo,
+ * name and details top right, Benchtop's logo and website below the content, and the same names in the
+ * printed header and footer.
  */
 type Letterhead = {
-  /** Adds the top block; returns the first row free for content */
+  /** Reserves the rows above the content; returns the first row free for content */
   top: (ws: ExcelJS.Worksheet) => number
-  /** Adds the bottom block after the last row */
+  /** Draws the letterhead once the content is in and the columns are sized (the firm sits on the right) */
   bottom: (ws: ExcelJS.Worksheet) => void
 }
 
 /** Text for an Excel print header or footer, where & starts a code */
 const hf = (s: string) => xmlSafe(s).replace(/&/g, '&&')
 
+/** First content row on a branded sheet */
+const LETTERHEAD_ROWS = 5
+/** Pixels of a column `width` characters wide, as Excel draws it */
+const colPx = (width: number | undefined) => Math.round((width ?? 9) * 7 + 5)
+const EMU_PER_PX = 9525
+
 function makeLetterhead(wb: ExcelJS.Workbook, b: DocBranding): Letterhead {
+  const addPng = (png: Uint8Array) => wb.addImage({ buffer: Buffer.from(png) as unknown as ExcelJS.Buffer, extension: 'png' })
   const firmLogo = b.firm.logo
-  const firmImage = firmLogo ? wb.addImage({ buffer: Buffer.from(firmLogo.png) as unknown as ExcelJS.Buffer, extension: 'png' }) : null
-  const benchtopImage = wb.addImage({ buffer: Buffer.from(b.benchtop.logo.png) as unknown as ExcelJS.Buffer, extension: 'png' })
+  const firmImage = firmLogo ? addPng(firmLogo.png) : null
+  const clientLogo = b.client?.logo ?? null
+  const clientImage = clientLogo ? addPng(clientLogo.png) : null
+  const benchtopImage = addPng(b.benchtop.logo.png)
   const gray = { color: { argb: 'FF6B7280' } }
   return {
     top(ws) {
       ws.headerFooter = {
-        oddHeader: `&L&"-,Bold"${hf(b.firm.company)}&R${hf(b.firm.lines.join(' · '))}`,
+        oddHeader: `${b.client ? `&L&"-,Bold"${hf(b.client.name)}` : ''}&R${hf([b.firm.company, ...b.firm.lines].join(' · '))}`,
         oddFooter: `&L${hf(`${b.benchtop.label}`)}&R${hf(`Page `)}&P of &N`,
       }
-      if (firmLogo && firmImage != null) {
-        const size = fitImage(firmLogo, 40, 220)
-        ws.getRow(1).height = 34
-        ws.addImage(firmImage, { tl: { col: 0, row: 0 }, ext: { width: size.width, height: size.height }, editAs: 'oneCell' })
-        const company = ws.getCell(2, 1)
-        company.value = xmlSafe(b.firm.company)
-        company.font = { bold: true }
-        if (b.firm.lines.length) { ws.getCell(3, 1).value = xmlSafe(b.firm.lines.join(' · ')); ws.getCell(3, 1).font = gray }
-        return 5
-      }
-      const company = ws.getCell(1, 1)
-      company.value = xmlSafe(b.firm.company)
-      company.font = { bold: true, size: 14 }
-      if (b.firm.lines.length) { ws.getCell(2, 1).value = xmlSafe(b.firm.lines.join(' · ')); ws.getCell(2, 1).font = gray }
-      return 4
+      ws.getRow(1).height = 40
+      return LETTERHEAD_ROWS
     },
     bottom(ws) {
+      // The client, top left
+      if (clientLogo && clientImage != null) {
+        const size = fitImage(clientLogo, 48, 220)
+        ws.addImage(clientImage, { tl: { col: 0, row: 0 }, ext: { width: size.width, height: size.height }, editAs: 'oneCell' })
+      } else if (b.client) {
+        const name = ws.getCell(1, 1)
+        name.value = xmlSafe(b.client.name)
+        name.font = { bold: true, size: 14 }
+        name.alignment = { vertical: 'middle' }
+      }
+
+      // The firm, top right: right-aligned in the last column (the text runs left over the empty cells)
+      const last = Math.max(ws.columnCount, 4)
+      const right = (row: number, text: string, font: Partial<ExcelJS.Font>) => {
+        const cell = ws.getCell(row, last)
+        cell.value = xmlSafe(text)
+        cell.font = font
+        cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: false }
+      }
+      if (firmLogo && firmImage != null) {
+        const size = fitImage(firmLogo, 34, 200)
+        // Its right edge on the last column's: walk back from there to the column it starts in
+        let x = 0
+        for (let c = 1; c <= last; c++) x += colPx(ws.getColumn(c).width)
+        let start = Math.max(0, x - size.width)
+        let col = 0
+        while (col < last - 1 && start >= colPx(ws.getColumn(col + 1).width)) { start -= colPx(ws.getColumn(col + 1).width); col++ }
+        // Native offsets, in EMU: exceljs scales a fractional column by its own nominal width, not the drawn one
+        const tl = { nativeCol: col, nativeColOff: Math.round(start * EMU_PER_PX), nativeRow: 0, nativeRowOff: 4 * EMU_PER_PX }
+        ws.addImage(firmImage, { tl: tl as unknown as ExcelJS.Anchor, ext: { width: size.width, height: size.height }, editAs: 'oneCell' })
+      } else {
+        right(1, b.firm.company, { bold: true, size: 12 })
+      }
+      if (firmLogo) right(2, b.firm.company, { bold: true })
+      if (b.firm.lines.length) right(3, b.firm.lines.join(' · '), gray)
+
+      // Benchtop, below the content
       const r = ws.rowCount + 2
       const size = fitImage(b.benchtop.logo, 12, 90)
       ws.getRow(r).height = 14

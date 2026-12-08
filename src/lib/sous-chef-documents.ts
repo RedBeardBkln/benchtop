@@ -68,7 +68,7 @@ export const createDocumentSchema = z.object({
   title: z.string().trim().min(1).max(200).describe('The document title; also its file name'),
   subtitle: z.string().max(500).optional().describe('A line under the title, e.g. "Prepared for Acme Foods · December 8, 2026"'),
   format: z.enum(DOCUMENT_FORMATS).describe('What the person asked for: pdf, docx (Word) or xlsx (Excel). PDF when they didn’t say'),
-  letterhead: z.boolean().optional().describe('Put the team’s letterhead (logo, company, contact) on every page; for documents going to a client or outside the team'),
+  client: z.string().trim().max(200).optional().describe('Name of the client the document is for or about (as on their projects); their logo goes top left of the header. Leave out to use the client of the formulations’ project'),
   content: z.array(contentBlock).min(1).max(MAX_BLOCKS),
 })
 
@@ -85,7 +85,10 @@ export type DocBlock = Exclude<Block, { t: 'table' }> | DocTable | { t: 'sheet';
 export type StoredDocument = {
   title: string
   subtitle?: string
-  letterhead: boolean
+  /** The client it's for (their logo goes top left of the header) */
+  clientId?: string | null
+  /** Older documents only: every document now carries the letterhead */
+  letterhead?: boolean
   blocks: DocBlock[]
 }
 

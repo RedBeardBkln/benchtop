@@ -30,6 +30,11 @@ export function newLogoPath(accountId: string, scope: LogoScope, userId: string,
   return `${brandingPrefix(accountId)}${owner}-${now}.${EXTENSIONS[type]}`
 }
 
+/** A new, unique Storage path for a client's logo (shown on documents made for that client) */
+export function newClientLogoPath(accountId: string, clientId: string, type: LogoType, now = Date.now()): string {
+  return `${brandingPrefix(accountId)}client-${clientId}-${now}.${EXTENSIONS[type]}`
+}
+
 /** True when a stored path belongs to this account's branding folder (a path from another account is ignored) */
 export function isAccountLogoPath(accountId: string, path: string | null | undefined): path is string {
   if (!path) return false
@@ -48,6 +53,12 @@ export function logoContentType(path: string): LogoType | null {
 export function logoUrl(scope: LogoScope, path: string): string {
   const v = path.split('/').pop()!.replace(/\.[^.]+$/, '')
   return `/api/branding/logo?scope=${scope}&v=${encodeURIComponent(v)}`
+}
+
+/** Browser URL for a client's logo; `v` changes with the file, as for logoUrl */
+export function clientLogoUrl(clientId: string, path: string): string {
+  const v = path.split('/').pop()!.replace(/\.[^.]+$/, '')
+  return `/api/clients/${clientId}/logo?v=${encodeURIComponent(v)}`
 }
 
 export type Branding = {

@@ -47,6 +47,7 @@ export const clients: HelpSection = {
           type: 'terms',
           items: [
             { term: 'Details', text: '**Client name (DBA)**: the name they trade under, shown on projects. **Legal company name**: their registered name for billing, such as “Acme Foods, LLC” (leave it blank if it’s the same). Also **Website** and **Notes**.' },
+            { term: 'Logo', text: 'Click `Upload logo` to add the client’s logo (PNG, JPEG or WEBP, up to 2 MB). It goes at the top left of the reports and documents Sous Chef makes for this client and of the files in their data packages, with your own logo and contact details at the top right. It saves straight away; `Replace logo` or `Remove` changes it.' },
             { term: 'Contacts', text: 'The people you work with there. See below. Contacts save immediately.' },
             { term: 'Accounting', text: '**Tax ID / EIN**, **Payment terms** (such as Net 30), **Currency**, **Invoices go to** (an email), **Purchase order required on invoices**, the **Billing address**, and **Accounting notes**.' },
             { term: 'Shipping', text: '**Ship-to address**, **Preferred carrier**, the client’s **UPS / FedEx / DHL account #**, any **Other carrier accounts**, and **Shipping notes** (dock hours, cold-chain needs and so on).' },
@@ -181,7 +182,7 @@ export const clients: HelpSection = {
       blocks: [
         {
           type: 'p',
-          text: 'When a project wraps up and a client is moving on, you can hand them their data: their projects, every iteration of their formulations with process steps and nutrition, the ingredients and suppliers those use, Nutrition Facts panels and the spec sheets and COAs you uploaded. They get a private link to a page that lists what’s inside and downloads it as one zip file. Every Excel, Word and PDF file in it carries your logo and company details at the top and the Benchtop logo and website at the foot. Only owners and admins can do this.',
+          text: 'When a project wraps up and a client is moving on, you can hand them their data: their projects, every iteration of their formulations with process steps and nutrition, the ingredients and suppliers those use, Nutrition Facts panels and the spec sheets and COAs you uploaded. They get a private link to a page that lists what’s inside and downloads it as one zip file. Every Excel, Word and PDF file in it carries the client’s logo at the top left, your logo and company details at the top right, and the Benchtop logo and website at the foot. Only owners and admins can do this.',
         },
         {
           type: 'steps',

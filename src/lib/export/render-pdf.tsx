@@ -42,14 +42,17 @@ const s = StyleSheet.create({
   // Line height is set per text style, never on the page: inherited into this fixed, absolutely placed footer
   // it sends react-pdf's layout off the rails on some pages ("unsupported number: -7.57e+21")
   footer: { position: 'absolute', bottom: 26, left: 50, right: 50, fontSize: 8, color: '#9CA3AF', textAlign: 'right' },
-  // Letterhead (client data packages): the firm across the top of every page, Benchtop along the foot
-  brandedPage: { paddingTop: 92, paddingBottom: 62 },
+  // Letterhead: the client top left and the firm top right of every page, Benchtop along the foot
+  brandedPage: { paddingTop: 112, paddingBottom: 62 },
   letterhead: {
     position: 'absolute', top: 26, left: 50, right: 50, flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', borderBottomWidth: 0.5, borderColor: '#D1D5DB', paddingBottom: 8,
   },
-  firmName: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: '#111827' },
-  firmInfo: { alignItems: 'flex-end', maxWidth: '55%' },
+  clientSide: { maxWidth: '45%' },
+  clientName: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: '#111827' },
+  firmInfo: { alignItems: 'flex-end', maxWidth: '50%' },
+  firmLogo: { marginBottom: 4 },
+  firmName: { fontSize: 11, fontFamily: 'Helvetica-Bold', color: '#111827', textAlign: 'right' },
   firmCompany: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#111827', textAlign: 'right' },
   firmLine: { fontSize: 8, color: '#6B7280', textAlign: 'right', marginTop: 1.5 },
   brandFooter: {
@@ -63,17 +66,22 @@ const s = StyleSheet.create({
 
 const pdfImage = (img: BrandImage) => ({ data: Buffer.from(img.png), format: 'png' as const })
 
-/** The firm's logo (or name) and details, fixed at the top of every page */
+/** The client's logo (or name) on the left, the firm's logo and details on the right, fixed at the top of every page */
 function Letterhead({ b }: { b: DocBranding }) {
-  const logo = b.firm.logo
-  const size = logo ? fitImage(logo, 30, 170) : null
+  const firmLogo = b.firm.logo
+  const firmSize = firmLogo ? fitImage(firmLogo, 24, 150) : null
+  const client = b.client
+  const clientSize = client?.logo ? fitImage(client.logo, 42, 200) : null
   return (
     <View style={s.letterhead} fixed>
-      {logo && size
-        ? <Image src={pdfImage(logo)} style={{ width: size.width, height: size.height }} />
-        : <Text style={s.firmName}>{pdfSafe(b.firm.company)}</Text>}
+      <View style={s.clientSide}>
+        {client && (client.logo && clientSize
+          ? <Image src={pdfImage(client.logo)} style={{ width: clientSize.width, height: clientSize.height }} />
+          : <Text style={s.clientName}>{pdfSafe(client.name)}</Text>)}
+      </View>
       <View style={s.firmInfo}>
-        {logo && <Text style={s.firmCompany}>{pdfSafe(b.firm.company)}</Text>}
+        {firmLogo && firmSize && <Image src={pdfImage(firmLogo)} style={[s.firmLogo, { width: firmSize.width, height: firmSize.height }]} />}
+        <Text style={firmLogo ? s.firmCompany : s.firmName}>{pdfSafe(b.firm.company)}</Text>
         {b.firm.lines.map((l, i) => <Text key={i} style={s.firmLine}>{pdfSafe(l)}</Text>)}
       </View>
     </View>

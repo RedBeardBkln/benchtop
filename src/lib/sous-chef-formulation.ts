@@ -17,7 +17,7 @@ const num = (v: string | number | null | undefined) => (v == null ? null : Numbe
 export async function loadFormulationDetail(scope: TenantScope, formulationId: string) {
   const f = await getOwnedFormulation(scope, formulationId)
   if (!f) return null
-  const [project] = await db.select({ name: projects.name, client: projects.client, targets: projects.targets }).from(projects).where(eq(projects.id, f.projectId))
+  const [project] = await db.select({ name: projects.name, client: projects.client, clientId: projects.clientId, targets: projects.targets }).from(projects).where(eq(projects.id, f.projectId))
   const iterations = await db
     .select({ id: formulations.id, version: formulations.version, status: formulations.status, iterationNote: formulations.iterationNote })
     .from(formulations)

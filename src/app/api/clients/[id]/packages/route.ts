@@ -109,13 +109,14 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }
 
     const clock = makeClock(timeZone ?? ctx.profile?.timezone ?? undefined)
-    // Every file carries the firm's letterhead and Benchtop's footer
+    // Every file carries the letterhead (the client's logo, the firm's logo and details) and Benchtop's footer
     const branding = await buildDocBranding({
       accountId: ctx.account.id,
       accountName: ctx.account.name,
       teamLogoPath: ctx.account.logoPath,
       profile: ctx.profile,
       email: ctx.user.email,
+      client: { name: owned.name, logoPath: owned.logoPath },
     })
     const archive = await buildExportArchive({
       data,

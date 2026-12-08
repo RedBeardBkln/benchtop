@@ -24,8 +24,8 @@ async function benchtopWordmark(): Promise<BrandImage> {
   return toPng(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, Math.round((height * box.width) / box.height), height)
 }
 
-/** The firm's logo as a PNG up to 160 px tall, or null if there's none or it can't be drawn */
-async function firmLogo(accountId: string, path: string | null | undefined): Promise<BrandImage | null> {
+/** A logo from the account's branding folder as a PNG up to 160 px tall, or null if there's none or it can't be drawn */
+async function accountLogo(accountId: string, path: string | null | undefined): Promise<BrandImage | null> {
   const type = path ? logoContentType(path) : null
   if (!isAccountLogoPath(accountId, path) || !type) return null
   try {
@@ -38,7 +38,7 @@ async function firmLogo(accountId: string, path: string | null | undefined): Pro
     const height = Math.max(1, Math.round(size.height * scale))
     return await toPng(`data:${type};base64,${Buffer.from(bytes).toString('base64')}`, width, height)
   } catch (e) {
-    console.warn('[client-package] the firm logo could not be drawn; the company name is used instead', e)
+    console.warn('[branding] a logo could not be drawn; the name is used instead', e)
     return null
   }
 }
@@ -46,7 +46,7 @@ async function firmLogo(accountId: string, path: string | null | undefined): Pro
 /**
  * The letterhead for files a firm prepares: its logo (the team logo, else the preparer's own, as on the
  * firm's other documents) and details (the preparer's company, else the account name; their name,
- * email and phone).
+ * email and phone), and the logo of the client it's for, if any.
  */
 export async function buildDocBranding(opts: {
   accountId: string
@@ -54,10 +54,13 @@ export async function buildDocBranding(opts: {
   teamLogoPath: string | null | undefined
   profile: { company?: string | null; fullName?: string | null; phone?: string | null; logoPath?: string | null } | null | undefined
   email: string | null | undefined
+  /** The client the document is for */
+  client?: { name: string; logoPath: string | null } | null
 }): Promise<DocBranding> {
-  const { accountId, accountName, teamLogoPath, profile, email } = opts
-  const [logo, benchtop] = await Promise.all([
-    firmLogo(accountId, isAccountLogoPath(accountId, teamLogoPath) ? teamLogoPath : profile?.logoPath),
+  const { accountId, accountName, teamLogoPath, profile, email, client } = opts
+  const [logo, clientLogo, benchtop] = await Promise.all([
+    accountLogo(accountId, isAccountLogoPath(accountId, teamLogoPath) ? teamLogoPath : profile?.logoPath),
+    client ? accountLogo(accountId, client.logoPath) : null,
     benchtopWordmark(),
   ])
   const contact = [email, profile?.phone?.trim()].filter(Boolean).join(' · ')
@@ -67,6 +70,7 @@ export async function buildDocBranding(opts: {
       lines: [profile?.fullName?.trim(), contact].filter((x): x is string => !!x),
       logo,
     },
+    client: client ? { name: client.name, logo: clientLogo } : null,
     benchtop: { logo: benchtop, url: BENCHTOP_URL, label: BENCHTOP_LABEL },
   }
 }

@@ -4,7 +4,7 @@ import { isUuid, notFoundResponse } from '@/lib/tenancy'
 import { buildDocBranding } from '@/lib/export/branding-server'
 import { makeClock } from '@/lib/export/build'
 import { localDateStamp } from '@/lib/download-name'
-import { loadOwnDocument, renderDocument } from '@/lib/sous-chef-documents-server'
+import { loadDocumentClient, loadOwnDocument, renderDocument } from '@/lib/sous-chef-documents-server'
 import {
   CONTENT_TYPE, contentDisposition, DOCUMENT_FORMATS, documentFileName, type DocumentFormat, type StoredDocument,
 } from '@/lib/sous-chef-documents'
@@ -32,12 +32,12 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const doc = row.spec as StoredDocument
 
   try {
-    const branding = doc.letterhead
-      ? await buildDocBranding({
-          accountId: ctx.account.id, accountName: ctx.account.name, teamLogoPath: ctx.account.logoPath,
-          profile: ctx.profile, email: ctx.user.email,
-        })
-      : undefined
+    // Every document carries the letterhead: the client's logo top left, the team's logo and details top right
+    const branding = await buildDocBranding({
+      accountId: ctx.account.id, accountName: ctx.account.name, teamLogoPath: ctx.account.logoPath,
+      profile: ctx.profile, email: ctx.user.email,
+      client: await loadDocumentClient(ctx.account.id, doc.clientId),
+    })
     const file = await renderDocument(doc, format, branding)
     // The day it was made, in the person's own time zone
     const wall = makeClock(ctx.profile?.timezone ?? undefined).wall(row.createdAt)

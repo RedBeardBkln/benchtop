@@ -91,7 +91,7 @@ export const sousChef: HelpSection = {
           items: [
             { term: 'Formulation figures', text: 'Ingredient amounts, process steps, nutrition and targets are copied straight from the formulation when the document is made, not retyped by Sous Chef, so they match Benchtop exactly at that moment. Later changes to the formulation don’t change a document already made.' },
             { term: 'Excel', text: 'Each table can go on its own sheet, with numbers kept as numbers so you can sort, filter and calculate with them.' },
-            { term: 'Letterhead', text: 'Documents meant for a client carry your team’s logo and contact details on every page, as client data packages do. Costs are left out of those unless you ask for them.' },
+            { term: 'Letterhead', text: 'Every document carries your logo and contact details at the top right of each page. When it’s for a client (Sous Chef takes the client from the formulation’s project, or you can name one), the client’s logo goes at the top left; add it on the client’s page under **Logo**. Costs are left out of documents for a client unless you ask for them.' },
           ],
         },
         {

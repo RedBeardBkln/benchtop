@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,6 +8,8 @@ import { toast } from 'sonner'
 import { Archive, ArchiveRestore, ArrowLeft, Copy, Plus, Trash2, X } from 'lucide-react'
 import { EMPTY_ADDRESS, type CarrierAccount, type ClientAddress } from '@/lib/client-schemas'
 import { readErrorMessage } from '@/lib/utils'
+import { LOGO_MAX_BYTES } from '@/lib/logo'
+import { btnPrimary, btnSecondary } from '@/components/settings/ui'
 import { AddressFields, Contacts, Field, Section, inputCls, type Contact } from '@/components/records/record-fields'
 import { Term } from '@/components/term'
 import { ArchiveClientDialog, UnarchiveClientDialog } from './client-archive-dialogs'
@@ -17,6 +19,8 @@ type ClientDetailData = {
   id: string
   name: string
   website: string | null
+  // The client's logo, top left on documents made for them
+  logoUrl: string | null
   notes: string | null
   legalName: string | null
   taxId: string | null
@@ -94,6 +98,74 @@ function toForm(c: ClientDetailData): Form {
 const PAYMENT_TERMS = ['Due on receipt', 'Prepaid', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Net 90']
 const CURRENCIES = ['USD', 'CAD', 'MXN', 'EUR', 'GBP', 'AUD']
 const CARRIERS = ['UPS', 'FedEx', 'DHL', 'USPS', 'Freight / LTL', 'Client pickup']
+
+/** The client's logo, shown top left on documents made for them (Sous Chef's documents, data packages) */
+function ClientLogo({ client }: { client: ClientDetailData }) {
+  const queryClient = useQueryClient()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState<null | 'upload' | 'remove'>(null)
+
+  async function run(kind: 'upload' | 'remove', req: () => Promise<Response>, done: string, failed: string) {
+    setBusy(kind)
+    try {
+      const r = await req()
+      if (!r.ok) { toast.error(await readErrorMessage(r, failed)); return }
+      toast.success(done)
+      await queryClient.invalidateQueries({ queryKey: ['client', client.id] })
+    } catch {
+      toast.error(failed)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function upload(file: File) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { toast.error('Use a PNG, JPEG or WEBP image'); return }
+    if (file.size > LOGO_MAX_BYTES) { toast.error('The logo must be 2 MB or smaller'); return }
+    const body = new FormData()
+    body.append('file', file)
+    run('upload', () => fetch(`/api/clients/${client.id}/logo`, { method: 'POST', body }), 'Logo saved', 'Could not save the logo')
+  }
+
+  return (
+    <Section
+      title="Logo"
+      description="Shown at the top left of reports and documents made for this client, with your own logo and details at the top right. PNG, JPEG or WEBP, up to 2 MB."
+    >
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-20 w-48 items-center justify-center rounded-md border border-gray-200 bg-gray-50 p-2">
+          {client.logoUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={client.logoUrl} alt={`${client.name} logo`} className="max-h-full max-w-full object-contain" />
+            : <span className="text-xs text-gray-400">No logo</span>}
+        </div>
+        {client.canEdit && (
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+              onChange={e => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) upload(file)
+              }}
+            />
+            <button type="button" className={btnPrimary} disabled={busy !== null} onClick={() => fileRef.current?.click()}>
+              {busy === 'upload' ? 'Uploading…' : client.logoUrl ? 'Replace logo' : 'Upload logo'}
+            </button>
+            {client.logoUrl && (
+              <button
+                type="button" className={btnSecondary} disabled={busy !== null}
+                onClick={() => run('remove', () => fetch(`/api/clients/${client.id}/logo`, { method: 'DELETE' }), 'Logo removed', 'Could not remove the logo')}
+              >
+                {busy === 'remove' ? 'Removing…' : 'Remove'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
+  )
+}
 
 function ClientForm({ client }: { client: ClientDetailData }) {
   const router = useRouter()
@@ -179,6 +251,8 @@ function ClientForm({ client }: { client: ClientDetailData }) {
         </div>
       </Section>
       </fieldset>
+
+      <ClientLogo client={client} />
 
       <Contacts
         readOnly={readOnly}

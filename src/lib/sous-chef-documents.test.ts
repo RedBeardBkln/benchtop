@@ -16,7 +16,7 @@ import { formulationBlocks } from './sous-chef-documents-server'
 import type { FormulationDetail } from './sous-chef-formulation'
 
 const doc = (blocks: StoredDocument['blocks'], extra: Partial<StoredDocument> = {}): StoredDocument =>
-  ({ title: 'Oat bar trial summary', letterhead: false, blocks, ...extra })
+  ({ title: 'Oat bar trial summary', blocks, ...extra })
 
 describe('createDocumentSchema', () => {
   it('takes written and data blocks', () => {

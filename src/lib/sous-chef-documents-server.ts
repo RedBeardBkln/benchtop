@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { sousChefConversations, sousChefDocuments, sousChefMessages } from '@/lib/db/schema'
+import { clients, projects, sousChefConversations, sousChefDocuments, sousChefMessages } from '@/lib/db/schema'
 import { describeStepLoss } from '@/lib/process-loss'
 import { stageIndex } from '@/lib/staged-additions'
 import { basisLabel, makeClock, markdownBlocks, paramsText, targetText, type Clock } from '@/lib/export/build'
@@ -160,15 +160,33 @@ const toView = (row: Pick<DocumentRow, 'id' | 'title' | 'format' | 'createdAt' |
   summary: documentSummary(row.spec as StoredDocument),
 })
 
+/** The client of the project a conversation is about, if it's about one */
+async function conversationClient(conversationId: string): Promise<string | null> {
+  const [row] = await db.select({ clientId: projects.clientId }).from(sousChefConversations)
+    .innerJoin(projects, eq(projects.id, sousChefConversations.projectId))
+    .where(eq(sousChefConversations.id, conversationId)).limit(1)
+  return row?.clientId ?? null
+}
+
 /** Fills in the data blocks and stores the document; errors are worded for Sous Chef */
 export async function createDocument(scope: Scope, conversationId: string, input: CreateDocumentInput, timeZone?: string | null):
   Promise<{ ok: true; view: DocumentView } | { ok: false; error: string }> {
   const clock = makeClock(timeZone ?? undefined)
+  // The client named, else the one client of the formulations' projects; their logo heads the document
+  let clientId: string | null = null
+  if (input.client?.trim()) {
+    const [hit] = await db.select({ id: clients.id }).from(clients)
+      .where(and(eq(clients.accountId, scope.account.id), sql`lower(${clients.name}) = lower(${input.client.trim()})`)).limit(1)
+    if (!hit) return { ok: false, error: `No client named "${input.client.trim()}"; use the client name shown on the project, or leave client out` }
+    clientId = hit.id
+  }
+  const projectClients = new Set<string>()
   const blocks: DocBlock[] = []
   for (const b of input.content) {
     if (b.type === 'formulation') {
       const d = await loadFormulationDetail(scope, b.formulationId)
       if (!d) return { ok: false, error: `No formulation with id ${b.formulationId}; use an id from get_formulation or get_project` }
+      if (d.project?.clientId) projectClients.add(d.project.clientId)
       blocks.push(...formulationBlocks(d, { parts: b.parts, includeCosts: b.includeCosts, heading: b.heading }))
     } else if (b.type === 'conversation') {
       const out = await conversationBlocks(scope, b.conversationId ?? conversationId, clock)
@@ -181,7 +199,7 @@ export async function createDocument(scope: Scope, conversationId: string, input
   const spec: StoredDocument = {
     title: input.title.trim(),
     ...(input.subtitle?.trim() && { subtitle: input.subtitle.trim() }),
-    letterhead: input.letterhead ?? false,
+    clientId: clientId ?? (projectClients.size === 1 ? [...projectClients][0] : projectClients.size ? null : await conversationClient(conversationId)),
     blocks,
   }
   if (JSON.stringify(spec).length > MAX_SPEC_CHARS) return { ok: false, error: 'The document is too large; split it into smaller documents or leave out long transcripts' }
@@ -212,6 +230,14 @@ export async function loadOwnDocument(scope: Scope, id: string): Promise<Documen
   const [row] = await db.select().from(sousChefDocuments)
     .where(and(eq(sousChefDocuments.id, id), eq(sousChefDocuments.accountId, scope.account.id), eq(sousChefDocuments.userId, scope.user.id)))
     .limit(1)
+  return row ?? null
+}
+
+/** The client a document is for, with their logo, for its letterhead */
+export async function loadDocumentClient(accountId: string, clientId: string | null | undefined) {
+  if (!clientId) return null
+  const [row] = await db.select({ name: clients.name, logoPath: clients.logoPath }).from(clients)
+    .where(and(eq(clients.id, clientId), eq(clients.accountId, accountId))).limit(1)
   return row ?? null
 }
 
