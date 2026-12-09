@@ -96,6 +96,9 @@ describe('every app page is gated', () => {
     'src/app/faq/page.tsx',
     'src/app/trust/page.tsx',
     'src/app/request-invite/page.tsx',
+    // The help center: static guides, public; its layout runs requirePage for signed-in people
+    'src/app/help/page.tsx',
+    'src/app/help/[section]/page.tsx',
     'src/app/no-account/page.tsx', // uses getContext() itself; shown only to account-less users
     'src/app/suspended/page.tsx', // uses getContext() itself; shown only to suspended users
     'src/app/settings/page.tsx', // redirect-only; the settings layout is gated

@@ -5,19 +5,30 @@ import { HelpBlocks, HelpText } from '@/components/help/help-blocks'
 import { HELP_ICONS } from '@/components/help/help-icons'
 import { OpenFaqFromHash } from '@/components/help/help-ui'
 import { HELP_SECTIONS } from '@/lib/help'
-import { faqAnchor } from '@/lib/help/search'
-import { requirePage } from '@/lib/auth/context'
+import { faqAnchor, plainText } from '@/lib/help/search'
+import { JsonLd } from '@/components/site/json-ld'
+import { breadcrumbJsonLd, faqPageJsonLd, pageMetadata } from '@/lib/seo'
 
 type Props = { params: Promise<{ section: string }> }
 
 export async function generateMetadata({ params }: Props) {
   const { section } = await params
   const sec = HELP_SECTIONS.find(s => s.slug === section)
-  return { title: sec ? `${sec.title} — Benchtop help` : 'Help — Benchtop' }
+  if (!sec) return { title: 'Help | Benchtop' }
+  return pageMetadata({
+    title: `${sec.title}: Benchtop help`,
+    description: truncate(plainText(sec.intro), 160),
+    path: `/help/${sec.slug}`,
+  })
+}
+
+function truncate(s: string, max: number): string {
+  if (s.length <= max) return s
+  const cut = s.slice(0, max - 1)
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.]$/, '') + '…'
 }
 
 export default async function HelpSectionPage({ params }: Props) {
-  await requirePage({ allowUnentitled: true })
   const { section } = await params
   const sec = HELP_SECTIONS.find(s => s.slug === section)
   if (!sec) notFound()
@@ -27,6 +38,10 @@ export default async function HelpSectionPage({ params }: Props) {
 
   return (
     <div className="space-y-8">
+      <JsonLd data={[
+        breadcrumbJsonLd([{ name: 'Help', path: '/help' }, { name: sec.title, path: `/help/${sec.slug}` }]),
+        ...(sec.faqs.length ? [faqPageJsonLd(sec.faqs.map(f => ({ q: plainText(f.q), a: plainText(f.a) })))] : []),
+      ]} />
       <OpenFaqFromHash />
       <header data-tour="help-section-intro">
         <div className="flex items-center gap-2">

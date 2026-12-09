@@ -4,12 +4,16 @@ import { HELP_ICONS } from '@/components/help/help-icons'
 import { HelpText } from '@/components/help/help-blocks'
 import { HELP_SECTIONS, POPULAR_QUESTIONS } from '@/lib/help'
 import { faqAnchor } from '@/lib/help/search'
-import { requirePage } from '@/lib/auth/context'
+import { LEGAL_CONTACT_EMAIL } from '@/lib/legal'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata = { title: 'Help & FAQ — Benchtop' }
+export const metadata = pageMetadata({
+  title: 'Benchtop help center: guides for food formulation software',
+  description: 'Step-by-step guides and answers for Benchtop: formulations, Nutrition Facts panels, ingredients, costing, projects, clients and the Sous Chef assistant.',
+  path: '/help',
+})
 
-export default async function HelpHome() {
-  await requirePage({ allowUnentitled: true })
+export default function HelpHome() {
   const popular = POPULAR_QUESTIONS.map(({ section, q }) => {
     const sec = HELP_SECTIONS.find(s => s.slug === section)
     const i = sec?.faqs.findIndex(f => f.q === q) ?? -1
@@ -58,8 +62,9 @@ export default async function HelpHome() {
       )}
 
       <p data-tour="help-feedback" className="text-sm text-gray-500">
-        Can’t find what you need? Use <strong className="text-gray-700">Report a bug or request a feature</strong> at the
-        bottom of any page and the Benchtop team will help.
+        Can’t find what you need? Members can use <strong className="text-gray-700">Report a bug or request a feature</strong> at
+        the bottom of any page in the app, or write to us at{' '}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-blue-700 hover:underline">{LEGAL_CONTACT_EMAIL}</a>.
       </p>
     </div>
   )

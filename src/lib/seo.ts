@@ -112,14 +112,29 @@ export function softwareApplicationJsonLd() {
   }
 }
 
-export function faqPageJsonLd() {
+// The public FAQ by default; a help section passes its own questions (as plain text)
+export function faqPageJsonLd(faqs: { q: string; a: string }[] = FAQ_GROUPS.flatMap(g => g.faqs)) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: FAQ_GROUPS.flatMap(g => g.faqs).map(f => ({
+    mainEntity: faqs.map(f => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  }
+}
+
+// Breadcrumbs for nested public pages, e.g. Help › Formulations. Paths are site-relative.
+export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.name,
+      item: `${SITE_URL}${item.path}`,
     })),
   }
 }

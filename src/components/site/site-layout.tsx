@@ -10,6 +10,7 @@ export const SITE_NAV = [
   { href: '/features', label: 'Features' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/faq', label: 'FAQ' },
+  { href: '/help', label: 'Help' },
   { href: '/trust', label: 'Privacy & security' },
 ]
 
@@ -86,6 +87,7 @@ function SiteFooter() {
           { href: '/features', label: 'Features' },
           { href: '/pricing', label: 'Pricing' },
           { href: '/faq', label: 'FAQ' },
+          { href: '/help', label: 'Help center' },
           { href: '/request-invite', label: 'Request an invite' },
         ]} />
         <FooterColumn title="Trust" links={[

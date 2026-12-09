@@ -57,6 +57,8 @@ export async function middleware(request: NextRequest) {
   // Public routes: no auth required, but authenticated users are NOT ejected
   // The home page is the public site for visitors and sends signed-in people into the app
   const isPublicRoute = pathname === '/'
+    // The help center: public for visitors and search engines, inside the app for members
+    || pathname === '/help' || pathname.startsWith('/help/')
     || pathname.startsWith('/forgot-password')
     || pathname.startsWith('/reset-password')
     || pathname.startsWith('/auth/confirm')

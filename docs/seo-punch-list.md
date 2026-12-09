@@ -14,7 +14,7 @@ Ground rule: the Trust page promises "no third-party analytics", so no Google An
 
 ## This quarter (strategic)
 
-- [ ] **6. Make the help center public** (`/help`), index it and add it to the sitemap. Check that no page shows account data to signed-out visitors.
+- [x] **6. Make the help center public** (`/help`), index it and add it to the sitemap. Check that no page shows account data to signed-out visitors.
 - [ ] **7. Blog** at `/blog`: MDX posts, `Article` structured data, author bylines with credentials, RSS feed, newsletter signup, sitemap entries with real `lastModified` dates.
 - [ ] **8. Four main guides**, one per cluster, each linking to its supporting posts:
   - Nutrition labeling: FDA Nutrition Facts guide; rounding rules; %DV for protein (PDCAAS); added sugars; RACC; ingredient statement order
