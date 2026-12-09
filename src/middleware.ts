@@ -8,7 +8,11 @@ import { METHOD_HEADER, PATH_HEADER } from '@/lib/activity'
 // Stripe webhook (which authenticates by signature), the invoicing connection (which
 // authenticates by key, see lib/invoicing-connection-server.ts), and client data package links (which
 // authenticate by their token, see lib/client-packages-server.ts).
-const SITE_PAGES = ['/features', '/pricing', '/faq', '/trust', '/request-invite', '/robots.txt', '/sitemap.xml']
+const SITE_PAGES = [
+  '/features', '/pricing', '/faq', '/trust', '/request-invite', '/robots.txt', '/sitemap.xml',
+  // Guides, the blog and its RSS feed, the free calculators and comparison pages
+  '/guides', '/blog', '/tools', '/compare',
+]
 
 function isOpenRoute(pathname: string): boolean {
   const is = (base: string) => pathname === base || pathname.startsWith(base + '/')

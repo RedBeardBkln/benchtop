@@ -9,8 +9,8 @@ import { LEGAL_CONTACT_EMAIL } from '@/lib/legal'
 export const SITE_NAV = [
   { href: '/features', label: 'Features' },
   { href: '/pricing', label: 'Pricing' },
+  { href: '/guides', label: 'Guides' },
   { href: '/faq', label: 'FAQ' },
-  { href: '/help', label: 'Help' },
   { href: '/trust', label: 'Privacy & security' },
 ]
 
@@ -78,7 +78,7 @@ function SiteFooter() {
   const year = new Date().getFullYear()
   return (
     <footer className="bg-ink-900 text-ink-300 print:hidden">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 sm:grid-cols-[1.5fr_1fr_1fr_1fr] text-sm">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr] text-sm">
         <div>
           <Logo variant="wordmark" height={16} className="text-lcd-300" />
           <p className="mt-3 max-w-xs text-ink-400">Formulation, from bench to label. Currently in invitation-only beta.</p>
@@ -87,8 +87,13 @@ function SiteFooter() {
           { href: '/features', label: 'Features' },
           { href: '/pricing', label: 'Pricing' },
           { href: '/faq', label: 'FAQ' },
-          { href: '/help', label: 'Help center' },
           { href: '/request-invite', label: 'Request an invite' },
+        ]} />
+        <FooterColumn title="Learn" links={[
+          { href: '/guides', label: 'Guides' },
+          { href: '/tools', label: 'Free tools' },
+          { href: '/blog', label: 'Blog' },
+          { href: '/help', label: 'Help center' },
         ]} />
         <FooterColumn title="Trust" links={[
           { href: '/trust', label: 'Privacy & security' },

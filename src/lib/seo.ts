@@ -138,3 +138,27 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
     })),
   }
 }
+
+// A guide or blog post. The author is the organization: articles are signed "Benchtop team".
+export function articleJsonLd(article: {
+  title: string
+  description: string
+  path: string
+  published: string
+  updated: string
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    url: `${SITE_URL}${article.path}`,
+    mainEntityOfPage: `${SITE_URL}${article.path}`,
+    datePublished: article.published,
+    dateModified: article.updated,
+    author: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: SITE_NAME, url: SITE_URL },
+    publisher: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: SITE_NAME, url: SITE_URL },
+    image: `${SITE_URL}/opengraph-image`,
+    inLanguage: 'en-US',
+  }
+}

@@ -15,14 +15,14 @@ Ground rule: the Trust page promises "no third-party analytics", so no Google An
 ## This quarter (strategic)
 
 - [x] **6. Make the help center public** (`/help`), index it and add it to the sitemap. Check that no page shows account data to signed-out visitors.
-- [ ] **7. Blog** at `/blog`: MDX posts, `Article` structured data, author bylines with credentials, RSS feed, newsletter signup, sitemap entries with real `lastModified` dates.
-- [ ] **8. Four main guides**, one per cluster, each linking to its supporting posts:
+- [x] **7. Blog** at `/blog` and guides at `/guides`: Markdown files in `content/articles` (rendered by `lib/chat-markdown`, no MDX), `Article` structured data, "Benchtop team" byline (user's choice, 2026-12-09), RSS at `/blog/rss.xml`, sitemap entries with real `lastModified` dates. Newsletter signup waits for item 13.
+- [ ] **8. Four main guides**, one per cluster, each linking to its supporting posts. The four main guides are written (2026-12-09); the supporting posts below are still to do:
   - Nutrition labeling: FDA Nutrition Facts guide; rounding rules; %DV for protein (PDCAAS); added sugars; RACC; ingredient statement order
   - Formulation math: percentages vs. weights; batch scaling; yields and process losses; unit conversions (IU to mcg, DFE)
   - Costing: cost per batch, serving and package; pricing a product
   - Business of formulating: pricing consulting work; client handoff; spec sheets; co-packers
 - [ ] **9. Comparison pages:** Benchtop vs ReciPal, vs ESHA Genesis R&D, vs spreadsheets. Factual and fair, with dates on any competitor claims.
-- [ ] **10. Free tools** built on the existing calculation code: RACC lookup, IU↔mcg converter, %DV/PDCAAS calculator, batch scaler.
+- [ ] **10. Free tools** built on the existing calculation code: ~~IU↔mcg converter~~, ~~%DV/PDCAAS calculator~~, ~~batch scaler~~ and a Nutrition Facts rounding calculator are live at `/tools`. Still to do: RACC lookup (needs the 21 CFR 101.12 tables entered and checked; there is no RACC data in the app yet).
 - [ ] **11. Landing pages** for high-intent searches: formulation software for consultants, recipe costing for food manufacturers, Supplement Facts panel software.
 - [ ] **12. Product screenshots** on the home and features pages, with descriptive alt text.
 - [ ] **13. Monthly "Bench Notes" newsletter** through Resend: one regulatory update, one formulation tip, one product update. Opt-in only; doubles as the beta waitlist.
