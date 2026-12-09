@@ -1,12 +1,13 @@
 // Pure team-seat billing rules (no DB or Stripe imports, so they are unit-testable).
 //
-// The account owner is covered by the plan. Every other member (admin or member) is one extra
-// seat, billed as a second item on the same Stripe subscription. Stripe requires all items on a
+// Flat per-user pricing: every person on the account costs the same, whatever their role. The
+// owner's seat is the plan item; every other member (admin or member) is one more seat, billed at
+// the same amount as a second item on the same Stripe subscription. Stripe requires all items on a
 // subscription to share one interval, so the seat price follows the plan: monthly seats on a
 // monthly plan, yearly seats on a yearly one. These amounts must match the prices in Stripe.
 
 export const PLAN_PRICE_USD = { month: 25, year: 250 } as const
-export const SEAT_PRICE_USD = { month: 10, year: 100 } as const
+export const SEAT_PRICE_USD = PLAN_PRICE_USD
 
 export type SeatInterval = keyof typeof SEAT_PRICE_USD
 

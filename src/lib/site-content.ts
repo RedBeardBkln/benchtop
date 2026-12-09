@@ -1,4 +1,4 @@
-import { PLAN_PRICE_USD, SEAT_PRICE_USD } from '@/lib/billing/seats'
+import { PLAN_PRICE_USD } from '@/lib/billing/seats'
 import { AI_ADDON, AI_INCLUDED_USD } from '@/lib/ai/allowance'
 import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
@@ -156,8 +156,6 @@ export const HOW_IT_WORKS = [
 export const PRICING = {
   monthly: PLAN_PRICE_USD.month,
   yearly: PLAN_PRICE_USD.year,
-  seatMonthly: SEAT_PRICE_USD.month,
-  seatYearly: SEAT_PRICE_USD.year,
   trialDays: PAID_TRIAL_DAYS,
   yearlySavings: PLAN_PRICE_USD.month * 12 - PLAN_PRICE_USD.year,
 }
@@ -239,7 +237,7 @@ export const FAQ_GROUPS: SiteFaqGroup[] = [
     faqs: [
       {
         q: 'How much does Benchtop cost?',
-        a: `$${PLAN_PRICE_USD.month} a month or $${PLAN_PRICE_USD.year} a year, which includes the account owner. Each extra person on your team is $${SEAT_PRICE_USD.month} a month or $${SEAT_PRICE_USD.year} a year.`,
+        a: `$${PLAN_PRICE_USD.month} a month or $${PLAN_PRICE_USD.year} a year per person. Everyone on the account pays the same flat rate, whether they are the owner, an admin or a member.`,
       },
       {
         q: 'Is AI included?',

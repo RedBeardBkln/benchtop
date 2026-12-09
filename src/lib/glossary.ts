@@ -76,7 +76,7 @@ export const GLOSSARY = {
   owner: 'Owner: one per account. Can do everything, including billing, exporting all data and deleting the account.',
   admin: 'Admin: can see and edit everything and manage the team, but can’t handle billing, export data or delete the account.',
   member: 'Member: sees only the projects and clients they’re given, and can view or edit the ingredient library.',
-  seat: 'Each person on the team besides the owner is a paid seat.',
+  seat: 'Each person on the account is one paid seat at the same price, whatever their role. Additional users are everyone besides the owner, whose seat is the plan itself.',
   viewOnly: 'You can open, print and look at this, but not change it. Ask an owner or admin for edit access.',
   importDraft: 'A spreadsheet import saved before it was complete. It isn’t a formulation until you finish it.',
 } as const

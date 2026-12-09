@@ -199,7 +199,7 @@ export function TeamSettings() {
 
   return (
     <>
-      <Card tour="settings-team-seats" title="Team seats" description={`Your plan includes you. Each additional user is ${PRICE_TEXT}.`}>
+      <Card tour="settings-team-seats" title="Team seats" description={`Everyone on the account is one seat at ${PRICE_TEXT}, whatever their role. Your plan covers your own seat.`}>
         <div className="space-y-3 text-sm">
           {seats.state === 'exempt' && (
             <Notice tone="success">This is an internal account, so additional users are free.</Notice>
@@ -234,7 +234,7 @@ export function TeamSettings() {
               <>
                 <div>
                   <dt className="text-gray-500">Price per user</dt>
-                  <dd className="text-gray-900">{seatPrice}, matching your plan</dd>
+                  <dd className="text-gray-900">{seatPrice}, the same as your plan</dd>
                 </div>
                 <div>
                   <dt className="text-gray-500">Seats cost</dt>

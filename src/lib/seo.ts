@@ -96,14 +96,14 @@ export function softwareApplicationJsonLd() {
     offers: [
       {
         '@type': 'Offer',
-        name: 'Monthly',
+        name: 'Monthly, per user',
         price: PRICING.monthly.toFixed(2),
         priceCurrency: 'USD',
         url: `${SITE_URL}/pricing`,
       },
       {
         '@type': 'Offer',
-        name: 'Yearly',
+        name: 'Yearly, per user',
         price: PRICING.yearly.toFixed(2),
         priceCurrency: 'USD',
         url: `${SITE_URL}/pricing`,

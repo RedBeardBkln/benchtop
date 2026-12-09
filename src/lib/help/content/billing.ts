@@ -16,8 +16,8 @@ export const billing: HelpSection = {
         {
           type: 'terms',
           items: [
-            { term: 'Monthly', text: '**$25 per month.** Extra team members are $10 per month each.' },
-            { term: 'Annual', text: '**$250 per year** (saves $50 a year). Extra team members are $100 per year each.' },
+            { term: 'Monthly', text: '**$25 per user per month.** Owners, admins and members all cost the same.' },
+            { term: 'Annual', text: '**$250 per user per year** (saves $50 per user a year).' },
           ],
         },
         { type: 'p', text: 'Every plan includes all features. Your account will be one of these types, set when it was created:' },
@@ -44,7 +44,7 @@ export const billing: HelpSection = {
           type: 'steps',
           items: [
             'The account owner goes to [Settings → Billing](/settings/billing).',
-            'Choose **Monthly · $25/month** or **Annual · $250/year**.',
+            'Choose **Monthly · $25/month** or **Annual · $250/year**. That is the price of your own seat; each teammate costs the same.',
             'Click `Subscribe` (or `Resubscribe` if you had one before).',
             'You’re taken to Stripe, our secure payment provider. Enter your card details there and confirm. Benchtop never sees your card number.',
             'You come back to the Billing page. It shows “Confirming your payment…” for a moment, then your status changes to **Active**.',
@@ -162,7 +162,7 @@ export const billing: HelpSection = {
   faqs: [
     {
       q: 'How much does Benchtop cost?',
-      a: '$25 a month or $250 a year, which includes the owner. Each extra person is $10 a month or $100 a year. New paid accounts start with a 60-day free trial.',
+      a: '$25 a month or $250 a year for each person on the account, whether they are the owner, an admin or a member. New paid accounts start with a 60-day free trial.',
     },
     {
       q: 'If I subscribe during my free trial, am I charged right away?',

@@ -23,7 +23,7 @@ export type Comparison = {
   chooseBenchtop: string[]
 }
 
-const BENCHTOP_PRICE = `$${PRICING.monthly}/month or $${PRICING.yearly}/year, every feature included, ${PRICING.trialDays}-day free trial with no card`
+const BENCHTOP_PRICE = `$${PRICING.monthly} per user a month or $${PRICING.yearly} per user a year, every feature included, ${PRICING.trialDays}-day free trial with no card`
 
 export const COMPARISONS: Comparison[] = [
   {

@@ -48,8 +48,12 @@ export function isSeatBillingConfigured(env: Env = process.env): boolean {
   return isBillingConfigured(env) && Boolean(env.STRIPE_SEAT_PRICE_MONTHLY_ID && env.STRIPE_SEAT_PRICE_YEARLY_ID)
 }
 
+// Includes retired seat prices (STRIPE_LEGACY_SEAT_PRICE_IDS, comma-separated) so a subscription
+// still on an old seat price is recognized as having seats, never mistaken for its plan item, and
+// is moved to the current price the next time its seats are synced.
 export function getSeatPriceIds(env: Env = process.env): string[] {
-  return [env.STRIPE_SEAT_PRICE_MONTHLY_ID, env.STRIPE_SEAT_PRICE_YEARLY_ID].filter((v): v is string => Boolean(v))
+  const legacy = (env.STRIPE_LEGACY_SEAT_PRICE_IDS ?? '').split(',').map(s => s.trim())
+  return [env.STRIPE_SEAT_PRICE_MONTHLY_ID, env.STRIPE_SEAT_PRICE_YEARLY_ID, ...legacy].filter((v): v is string => Boolean(v))
 }
 
 export function getSeatPriceId(interval: 'month' | 'year', env: Env = process.env): string {

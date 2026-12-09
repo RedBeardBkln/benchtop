@@ -64,8 +64,9 @@ documents). Existing data belongs to one billing-exempt **legacy account** share
   sees only what they are granted (all projects, every project for a client, or specific projects,
   each as *view* or *edit*; the ingredient library and suppliers as *view* or *edit*); **admins**
   see and edit everything and manage the team. Rules are in `src/lib/team-access.ts` and enforced by
-  `src/lib/tenancy.ts` (no access = 404, view-only on a change = 403 `view_only`). Every member besides
-  the owner is a paid seat: $10/month on a monthly plan or $100/year on a yearly one, billed as a second
+  `src/lib/tenancy.ts` (no access = 404, view-only on a change = 403 `view_only`). Pricing is a flat
+  $25/month or $250/year per user, whatever their role. The owner's seat is the plan; every other
+  member is a paid seat at the same price, billed as a second
   item on the account's subscription and synced on accept/remove (`src/lib/billing/seat-sync.ts`).
   A login belongs to one account, so only emails without a benchtop login can be invited.
 - **Settings** (`/settings`): profile, account (name, email, password), team, billing, privacy and terms
@@ -89,7 +90,8 @@ See `.env.example` for the full template. Real values go in `.env.local` (git-ig
 | `INVITE_REQUEST_NOTIFY_EMAILS` | Who is emailed about each beta invitation request, with an Approve link (comma-separated) | Defaults to `hello@benchtop.solutions` |
 | `STRIPE_SECRET_KEY`, `STRIPE_PLAN_PRICE_MONTHLY_ID`, `STRIPE_PLAN_PRICE_YEARLY_ID` | Checkout and Customer Portal | Billing endpoints return `503 {code: "billing_not_configured"}`; billing page shows a "not configured" notice; outside accounts without a subscription are **not** entitled (fails closed); the legacy account is unaffected |
 | `STRIPE_WEBHOOK_SECRET` | `/api/stripe/webhook` signature verification | Webhook returns 503 |
-| `STRIPE_SEAT_PRICE_MONTHLY_ID`, `STRIPE_SEAT_PRICE_YEARLY_ID` | Extra team seats ($10/month and $100/year prices) | Team invitations return `503 {code: "not_configured"}` for subscribed accounts; billing-exempt accounts are unaffected |
+| `STRIPE_SEAT_PRICE_MONTHLY_ID`, `STRIPE_SEAT_PRICE_YEARLY_ID` | Team seats ($25/month and $250/year prices, the same as the plan) | Team invitations return `503 {code: "not_configured"}` for subscribed accounts; billing-exempt accounts are unaffected |
+| `STRIPE_LEGACY_SEAT_PRICE_IDS` | Optional: retired seat price ids, comma-separated, so subscriptions still on them move to the current seat price at their next seat sync | Subscriptions on a retired seat price would be misread (the seat item taken for the plan) |
 | `BILLING_DEV_BYPASS` | Dev only: `true` lets outside accounts in without a subscription | Off. **Ignored when `NODE_ENV=production`** |
 | `AI_KEY_SECRET` (server only) | Encrypting teams’ own AI keys (Settings › AI) | Teams can’t save their own key; everything else works |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (server only) | Google Calendar in the time log (Settings › Calendar); also needs `AI_KEY_SECRET`, which encrypts the stored tokens | Settings › Calendar and the time log's meeting list are hidden |
@@ -108,8 +110,8 @@ See `.env.example` for the full template. Real values go in `.env.local` (git-ig
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted` and `invoice.payment_failed`. Put its signing secret in
    `STRIPE_WEBHOOK_SECRET`.
-3. Team seats: on a second Product ("Additional user") create two recurring Prices, $10/month and
-   $100/year, and put their ids in `STRIPE_SEAT_PRICE_MONTHLY_ID` and `STRIPE_SEAT_PRICE_YEARLY_ID`.
+3. Team seats: on a second Product ("Additional user") create two recurring Prices, $25/month and
+   $250/year (the same amounts as the plan, but separate Prices: one subscription can't carry a Price twice), and put their ids in `STRIPE_SEAT_PRICE_MONTHLY_ID` and `STRIPE_SEAT_PRICE_YEARLY_ID`.
    The one matching the plan's interval is used.
 4. Enable the Customer Portal (Settings -> Billing -> Customer portal) so "Manage billing" works.
 5. Local development: `stripe listen --forward-to localhost:3000/api/stripe/webhook` prints a

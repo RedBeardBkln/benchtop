@@ -166,13 +166,13 @@ export const team: HelpSection = {
     {
       slug: 'seats',
       title: 'How team seats are billed',
-      summary: 'What extra people cost and when you start paying for them.',
+      summary: 'What each person costs and when you start paying for them.',
       blocks: [
         {
           type: 'list',
           items: [
-            'The owner is included in the plan.',
-            'Each admin or member is one extra **seat**: **$10 per month** on a monthly plan, or **$100 per year** on a yearly plan.',
+            'Everyone on the account is one **seat** at the same flat price, whatever their role: **$25 per month** on a monthly plan, or **$250 per year** on a yearly plan.',
+            'The owner’s seat is the plan itself. Each admin or member adds one more seat.',
             'A seat is added when the person **accepts** the invitation, not when you send it, and the charge is prorated.',
             'During a free trial or free period, and on free-for-life plans, extra people are **free**. If you subscribe later, your current team is included in the subscription automatically.',
           ],
@@ -219,7 +219,7 @@ export const team: HelpSection = {
     },
     {
       q: 'How much does each extra person cost?',
-      a: '$10 a month on a monthly plan or $100 a year on a yearly plan. The owner is included, and extra people are free during a trial or free period.',
+      a: 'The same as the owner: $25 a month on a monthly plan or $250 a year on a yearly plan, whether they are an admin or a member. Extra people are free during a trial or free period.',
     },
     {
       q: 'Can I change my own role or remove myself?',

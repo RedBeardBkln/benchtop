@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { readErrorMessage } from '@/lib/utils'
-import { PLAN_PRICE_USD, SEAT_PRICE_USD, formatPlanPrice, type SeatInterval } from '@/lib/billing/seats'
+import { PLAN_PRICE_USD, formatPlanPrice, type SeatInterval } from '@/lib/billing/seats'
 import { btnPrimary, btnSecondary, Card, formatDate, Notice } from './ui'
 import { Term } from '@/components/term'
 
@@ -213,7 +213,7 @@ export function BillingPanel(props: Props) {
                 <div className="rounded-md border border-gray-200 p-3 space-y-3 text-sm">
                   <p className="text-gray-700">
                     Switch to {to === 'year' ? 'annual' : 'monthly'} billing at {formatPlanPrice(to)}
-                    {' '}(extra team members ${SEAT_PRICE_USD[to]}/{to} each)?{' '}
+                    {' '}per team member?{' '}
                     {sub.status === 'trialing'
                       ? 'You won’t be charged until your trial ends.'
                       : `You’ll be charged for the new ${to} straight away, less a credit for the unused part of your current ${sub.interval}.`}
@@ -262,7 +262,7 @@ export function BillingPanel(props: Props) {
                           {i === 'year'
                             ? `Save $${PLAN_PRICE_USD.month * 12 - PLAN_PRICE_USD.year} a year. `
                             : ''}
-                          Extra team members ${SEAT_PRICE_USD[i]}/{i} each.
+                          Per team member.
                         </span>
                       </span>
                     </label>

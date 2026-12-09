@@ -8,8 +8,8 @@ import { JsonLd } from '@/components/site/json-ld'
 import { pageMetadata, softwareApplicationJsonLd } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
-  title: `Pricing: food formulation software from $${PRICING.monthly}/month | Benchtop`,
-  description: `One plan with every feature: $${PRICING.monthly}/month or $${PRICING.yearly}/year, with a ${PRICING.trialDays}-day free trial and no card to start.`,
+  title: `Pricing: food formulation software from $${PRICING.monthly} per user a month | Benchtop`,
+  description: `One plan with every feature: $${PRICING.monthly} per user a month or $${PRICING.yearly} per user a year, with a ${PRICING.trialDays}-day free trial and no card to start.`,
   path: '/pricing',
 })
 
@@ -29,14 +29,14 @@ export default function PricingPage() {
           <PlanCard
             name="Monthly"
             price={`$${PRICING.monthly}`}
-            per="per month"
-            seat={`Extra teammates $${PRICING.seatMonthly}/month each`}
+            per="per user per month"
+            seat="Per user. Owners, admins and members all cost the same."
           />
           <PlanCard
             name="Yearly"
             price={`$${PRICING.yearly}`}
-            per="per year"
-            seat={`Extra teammates $${PRICING.seatYearly}/year each`}
+            per="per user per year"
+            seat="Per user. Owners, admins and members all cost the same."
             badge={`Save $${PRICING.yearlySavings} a year`}
             highlight
           />
@@ -68,8 +68,8 @@ export default function PricingPage() {
         <AiPlanSection />
 
         <p className="mt-6 text-sm text-gray-500">
-          Prices are in US dollars. The account owner is included in the plan price; every other person on the team is
-          one extra seat, billed on the same subscription.
+          Prices are in US dollars. Every person on the account is one seat at the same price, whatever their role, all
+          billed on one subscription.
         </p>
       </section>
 

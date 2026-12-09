@@ -17,8 +17,8 @@ The AI allowance is left out on purpose: its numbers are still placeholders.
 | Languages | English |
 | Market | United States (FDA-style Nutrition Facts panels) |
 | Pricing model | Subscription, flat rate plus per-user |
-| Starting price | $25 per month |
-| Pricing detail | $25/month or $250/year, including the account owner. Each extra user is $10/month or $100/year. |
+| Starting price | $25 per user per month |
+| Pricing detail | $25 per user per month, or $250 per user per year. Every user costs the same, whatever their role. |
 | Free trial | Yes, 60 days, no credit card required |
 | Free version | No |
 | Support | Email, in-app help center, in-app feedback |
@@ -92,8 +92,8 @@ ReciPal, ESHA Genesis R&D, Food Formulary, TraceGains Formulation Management.
 
 | Edition | Price | Unit | Notes |
 |---|---|---|---|
-| Monthly | $25 | per month | Every feature, includes the account owner. Extra users $10/month each. 60-day free trial, no card. |
-| Yearly | $250 | per year | Every feature, includes the account owner. Extra users $100/year each. Two months free compared with monthly. |
+| Monthly | $25 | per user per month | Every feature. Flat rate per user, whatever their role. 60-day free trial, no card. |
+| Yearly | $250 | per user per year | Every feature. Flat rate per user, whatever their role. Two months free compared with monthly. |
 
 ## Capterra (also GetApp and Software Advice)
 
@@ -102,7 +102,7 @@ ReciPal, ESHA Genesis R&D, Food Formulary, TraceGains Formulation Management.
 - **Who uses it** (Capterra's "Typical customers" or "Who uses this software?"):
   > Food, beverage and supplement product developers, food scientists at brands and startups, co-manufacturers, and consultants who formulate for clients.
 - **Features:** tick every matching checkbox from the key features list. On Capterra that usually means Nutrition Analysis, Recipe Management, Labeling, Costing, Inventory Management, Ingredient Database, Allergen Tracking, Client Management, Role-Based Permissions, Time Tracking.
-- **Pricing:** same table as G2. Starting price $25 per month, flat rate. Free trial yes, free version no.
+- **Pricing:** same table as G2. Starting price $25 per user per month, flat rate. Free trial yes, free version no.
 
 ## Product Hunt
 

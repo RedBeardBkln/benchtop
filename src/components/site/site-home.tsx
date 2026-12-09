@@ -105,8 +105,8 @@ export function SiteHome() {
             <div className="font-mono text-xs uppercase tracking-wider text-lcd-600">Pricing</div>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">One plan. Every feature.</h2>
             <p className="mt-2 text-gray-600">
-              ${PRICING.monthly} a month or ${PRICING.yearly} a year, including the account owner. Extra teammates are $
-              {PRICING.seatMonthly} a month. Start with {PRICING.trialDays} days free.
+              ${PRICING.monthly} per user a month, or ${PRICING.yearly} per user a year. Owners, admins and members all cost
+              the same. Start with {PRICING.trialDays} days free.
             </p>
           </div>
           <Link href="/pricing" className={siteBtnSecondary}>See pricing</Link>
