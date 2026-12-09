@@ -109,6 +109,8 @@ describe('every app page is gated', () => {
     'src/app/tools/protein-dv/page.tsx',
     'src/app/tools/vitamin-units/page.tsx',
     'src/app/tools/batch-scaler/page.tsx',
+    'src/app/compare/page.tsx',
+    'src/app/compare/[slug]/page.tsx',
     'src/app/no-account/page.tsx', // uses getContext() itself; shown only to account-less users
     'src/app/suspended/page.tsx', // uses getContext() itself; shown only to suspended users
     'src/app/settings/page.tsx', // redirect-only; the settings layout is gated

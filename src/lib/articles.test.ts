@@ -82,3 +82,14 @@ describe('the published articles', () => {
     }
   })
 })
+
+describe('comparison pages', () => {
+  it('date every page that makes claims about another product, and cite sources', async () => {
+    const { COMPARISONS } = await import('./compare')
+    for (const c of COMPARISONS) {
+      if (c.sources.length) expect(c.checkedOn, c.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      for (const s of c.sources) expect(s.url).toMatch(/^https:\/\//)
+      expect(c.description.length).toBeLessThanOrEqual(170)
+    }
+  })
+})

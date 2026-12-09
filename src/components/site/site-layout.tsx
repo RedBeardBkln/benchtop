@@ -86,6 +86,7 @@ function SiteFooter() {
         <FooterColumn title="Product" links={[
           { href: '/features', label: 'Features' },
           { href: '/pricing', label: 'Pricing' },
+          { href: '/compare', label: 'Compare' },
           { href: '/faq', label: 'FAQ' },
           { href: '/request-invite', label: 'Request an invite' },
         ]} />

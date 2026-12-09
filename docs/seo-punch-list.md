@@ -21,7 +21,7 @@ Ground rule: the Trust page promises "no third-party analytics", so no Google An
   - Formulation math: percentages vs. weights; batch scaling; yields and process losses; unit conversions (IU to mcg, DFE)
   - Costing: cost per batch, serving and package; pricing a product
   - Business of formulating: pricing consulting work; client handoff; spec sheets; co-packers
-- [ ] **9. Comparison pages:** Benchtop vs ReciPal, vs ESHA Genesis R&D, vs spreadsheets. Factual and fair, with dates on any competitor claims.
+- [x] **9. Comparison pages:** Benchtop vs ReciPal, vs ESHA Genesis R&D, vs spreadsheets, at `/compare`. Competitor facts in `src/lib/compare.ts`, checked against their own sites on 2026-12-09; re-check by 2027-06 (pricing especially).
 - [ ] **10. Free tools** built on the existing calculation code: ~~IU↔mcg converter~~, ~~%DV/PDCAAS calculator~~, ~~batch scaler~~ and a Nutrition Facts rounding calculator are live at `/tools`. Still to do: RACC lookup (needs the 21 CFR 101.12 tables entered and checked; there is no RACC data in the app yet).
 - [ ] **11. Landing pages** for high-intent searches: formulation software for consultants, recipe costing for food manufacturers, Supplement Facts panel software.
 - [ ] **12. Product screenshots** on the home and features pages, with descriptive alt text.
