@@ -58,7 +58,7 @@ export default function PricingPage() {
             <h2 className="text-xl font-semibold text-gray-900">How the trial works</h2>
             <ol className="mt-4 space-y-3 text-gray-700">
               <li><span className="font-mono text-tang-700 mr-2">01</span>Sign up with your email or Google account. No card needed.</li>
-              <li><span className="font-mono text-tang-700 mr-2">02</span>Your {PRICING.trialDays}-day free trial starts that day, with every feature.</li>
+              <li><span className="font-mono text-tang-700 mr-2">02</span>Your {PRICING.trialDays}-day free trial starts that day, with every feature. Label and photo reading work straight away.</li>
               <li><span className="font-mono text-tang-700 mr-2">03</span>Invite your team and turn on AI with your own key, if you want it.</li>
               <li><span className="font-mono text-tang-700 mr-2">04</span>Subscribe any time before it ends. You aren’t charged until the trial is over.</li>
             </ol>
@@ -81,7 +81,7 @@ export default function PricingPage() {
 
       <SignupCta
         title="Start with a free trial"
-        text={`Sign up in a minute and get ${PRICING.trialDays} days with every feature before you decide. No card needed.`}
+        text={`Sign up in a minute and get ${PRICING.trialDays} days with every feature before you decide. Sous Chef and the other AI tools run on your own Claude or OpenAI key. No card needed.`}
       />
     </SiteLayout>
   )

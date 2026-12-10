@@ -152,7 +152,7 @@ export function SignupCta({ title = 'Try it on your next formula', text }: { tit
       <div className="lcd-panel rounded-2xl border-[1.5px] border-ink-900 px-6 py-10 sm:px-12 sm:py-14 text-ink-900">
         <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{title}</h2>
         <p className="mt-3 max-w-xl text-ink-800">
-          {text ?? `Start a ${PAID_TRIAL_DAYS}-day free trial with every feature. No card needed.`}
+          {text ?? `Start a ${PAID_TRIAL_DAYS}-day free trial with every feature. Label reading is included; Sous Chef and the other AI tools run on your own Claude or OpenAI key. No card needed.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/signup" className={siteBtnPrimary}>Start free trial</Link>

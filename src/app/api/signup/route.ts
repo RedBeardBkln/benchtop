@@ -3,9 +3,9 @@ import { signupMetadata, signupSchema } from '@/lib/signup'
 import { verifyCaptcha } from '@/lib/signup-server'
 import { findAuthUserIdByEmail, getSupabaseAdmin, isAdminConfigured } from '@/lib/supabase/admin'
 import { getAppOrigin } from '@/lib/app-url'
-import { escapeHtml, sendEmail } from '@/lib/email'
+import { sendEmail } from '@/lib/email'
+import { confirmationEmail } from '@/lib/confirm-email'
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/legal'
-import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
 // PUBLIC route (see middleware): self-serve sign-up. Checks Turnstile, makes an unconfirmed login
 // that carries the form's details, and emails a confirmation link. The account is only created
@@ -85,29 +85,8 @@ export async function POST(req: NextRequest) {
   }
 
   const confirmUrl = `${origin}/auth/confirm?${new URLSearchParams({ token_hash: link.hashedToken, type: link.type, next: '/projects' })}`
-  const sent = await sendEmail(confirmationEmail(input.email, input.fullName, confirmUrl))
+  const sent = await sendEmail({ to: [input.email], ...confirmationEmail({ name: input.fullName, url: confirmUrl, origin }) })
   if (!sent) return NextResponse.json({ error: 'We couldn’t send the confirmation email. Please try again in a few minutes.' }, { status: 502 })
 
   return NextResponse.json({ ok: true }, { status: 201 })
-}
-
-function confirmationEmail(to: string, name: string, url: string) {
-  const first = name.split(/\s+/)[0] || name
-  return {
-    to: [to],
-    subject: 'Confirm your email to start using Benchtop',
-    text: [
-      `Hi ${first},`,
-      '',
-      `Confirm your email to finish creating your Benchtop account. Your ${PAID_TRIAL_DAYS}-day free trial starts when you do.`,
-      '',
-      url,
-      '',
-      'The link works once. If it has expired, sign up again with the same email for a new one. If you didn’t sign up for Benchtop, you can ignore this email.',
-    ].join('\n'),
-    html: `<p>Hi ${escapeHtml(first)},</p>
-<p>Confirm your email to finish creating your Benchtop account. Your ${PAID_TRIAL_DAYS}-day free trial starts when you do.</p>
-<p><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:#16200e;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">Confirm my email</a></p>
-<p style="color:#666;font-size:13px">The link works once. If it has expired, sign up again with the same email for a new one. If you didn’t sign up for Benchtop, you can ignore this email.</p>`,
-  }
 }

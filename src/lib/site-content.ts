@@ -192,7 +192,7 @@ export const PLAN_INCLUDES = [
   'Label and photo reading included; the rest of the AI on your own Claude or OpenAI key, with no markup',
   'Unlimited projects, formulations and ingredients',
   'Nutrition Facts panels and ingredient statements',
-  'Sous Chef AI assistant and the team lab notebook',
+  'Sous Chef AI assistant (on your own key) and the team lab notebook',
   'Costing, stock and production logs',
   'Clients, team roles and permissions',
   'Data export at any time',
@@ -244,7 +244,7 @@ export const FAQ_GROUPS: SiteFaqGroup[] = [
       },
       {
         q: 'Is there a free trial?',
-        a: `Yes. New accounts start with a ${PAID_TRIAL_DAYS}-day free trial with every feature. You don’t need a card to start.`,
+        a: `Yes. New accounts start with a ${PAID_TRIAL_DAYS}-day free trial with every feature, and you don’t need a card to start. Label and photo reading work straight away; Sous Chef and the other AI tools run on your own Claude or OpenAI key.`,
       },
       {
         q: 'If I subscribe during my trial, am I charged right away?',

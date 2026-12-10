@@ -35,7 +35,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <PageIntro
         eyebrow="Free trial"
         title="Start your free trial."
-        lead={`Every feature for ${PRICING.trialDays} days, with no card needed. Your workspace is private to your company from the start.`}
+        lead={`Every feature for ${PRICING.trialDays} days, with no card needed. Label and photo reading work straight away; Sous Chef and the other AI tools run on your own Claude or OpenAI key.`}
       />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-10 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-4">
@@ -66,8 +66,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
             {[
               `${PRICING.trialDays}-day free trial with every feature`,
               'No card needed to start',
-              'Label and photo reading included; the rest of the AI on your own key',
-              'Invite your team whenever you are ready',
+              'Label and photo reading included; Sous Chef and the other AI tools on your own Claude or OpenAI key',
+              'Private to your company; invite your team whenever you are ready',
             ].map(t => (
               <li key={t} className="flex items-start gap-2">
                 <Check size={16} className="mt-0.5 shrink-0 text-lcd-600" />
