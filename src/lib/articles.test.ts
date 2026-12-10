@@ -44,7 +44,7 @@ describe('headings', () => {
 describe('the published articles', () => {
   const articles = allArticles()
   const pages = new Set([
-    '/', '/features', '/pricing', '/faq', '/trust', '/request-invite', '/guides', '/blog', '/blog/rss.xml', '/tools', '/help',
+    '/', '/features', '/pricing', '/faq', '/trust', '/signup', '/guides', '/blog', '/blog/rss.xml', '/tools', '/help',
     ...TOOLS.map(t => `/tools/${t.slug}`),
     ...HELP_SECTIONS.map(s => `/help/${s.slug}`),
     ...articles.map(a => a.path),

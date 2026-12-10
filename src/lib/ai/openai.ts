@@ -1,6 +1,6 @@
 import OpenAI from 'openai'
 
-// OpenAI pieces for teams that bring their own OpenAI key (Sous Chef only).
+// OpenAI pieces for teams that bring their own OpenAI key (every AI feature runs on it).
 
 /**
  * Used when a team's OpenAI key has no model chosen. GPT-6.1 Sol: OpenAI's docs describe it as

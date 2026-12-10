@@ -1,18 +1,14 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { accountMembers } from '@/lib/db/schema'
 import { createClient } from '@/lib/supabase/server'
-import { getSupabaseAdmin, isAdminConfigured } from '@/lib/supabase/admin'
 import { safeNextPath } from '@/lib/auth/next-path'
+import { ensureOwnAccount } from '@/lib/signup-server'
+import { getAppOrigin } from '@/lib/app-url'
 
-// Where Supabase sends people back after "Continue with Google" on the login page.
-//
-// Access is by invitation only, but Supabase makes a login for any Google account it hasn't seen.
-// So a Google sign-in counts only for someone who already has a Benchtop account (Supabase links
-// it to their existing login when the Google address matches the one they were invited with). A
-// login made just now for a stranger is deleted again, and they're told to use their invitation.
-const NEW_LOGIN_WINDOW_MS = 10 * 60 * 1000
+// Where Supabase sends people back after "Continue with Google" (login and sign-up pages).
+// Someone who already has a Benchtop account goes on in. A new Google login gets its own account
+// (Google has confirmed the address) and then accepts the Terms on /accept-terms, which every
+// page requires first. Supabase links a Google login to an existing email login with the same
+// address, so that person keeps their account.
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -29,20 +25,12 @@ export async function GET(request: NextRequest) {
     return fail('google-failed')
   }
 
-  const user = data.user
-  const [member] = await db
-    .select({ accountId: accountMembers.accountId })
-    .from(accountMembers)
-    .where(eq(accountMembers.userId, user.id))
-    .limit(1)
-  if (member) return NextResponse.redirect(`${origin}${next}`)
-
-  await supabase.auth.signOut()
-  const justMade = Date.now() - new Date(user.created_at).getTime() < NEW_LOGIN_WINDOW_MS
-  const onlyGoogle = (user.identities ?? []).every(i => i.provider === 'google')
-  if (justMade && onlyGoogle && isAdminConfigured()) {
-    const { error: delErr } = await getSupabaseAdmin().auth.admin.deleteUser(user.id)
-    if (delErr) console.error('[auth callback] removing uninvited Google login failed:', delErr.message)
+  try {
+    const created = await ensureOwnAccount(data.user, getAppOrigin(origin))
+    if (created) return NextResponse.redirect(`${origin}/projects`)
+  } catch (e) {
+    // Signed in without an account: /no-account offers to try again
+    console.error('[auth callback] creating the account failed:', e)
   }
-  return fail('google-no-account')
+  return NextResponse.redirect(`${origin}${next}`)
 }

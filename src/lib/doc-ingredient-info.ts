@@ -1,6 +1,5 @@
-import type Anthropic from '@anthropic-ai/sdk'
-import type { AnthropicAi } from '@/lib/ai/access'
-import { claudeJson } from '@/lib/ai-json'
+import type { AiClient } from '@/lib/ai/access'
+import { aiJson, type AiPart } from '@/lib/ai-json'
 import type { DocMediaType } from '@/lib/doc-nutrients'
 import {
   INGREDIENT_CATEGORIES, SUBCATEGORY_EXAMPLES, canonicalTerm, categoryOptions, categoryPath,
@@ -81,20 +80,20 @@ ${paths.length ? `PATHS ALREADY IN USE (category › subcategory › micro categ
 
 const text = (s: string, max: number) => (s.trim() ? s.trim().slice(0, max) : null)
 
-/** `ai` comes from getClaude(ctx, 'doc_nutrients'); the call's usage is recorded against the team's allowance. */
+/** `ai` comes from getAi(ctx, 'doc_nutrients'); the call's usage is recorded. */
 export async function extractIngredientInfoFromDoc(
   bytes: Buffer,
   mediaType: DocMediaType,
   taxonomy: TaxonomyEntry[],
-  ai: AnthropicAi,
+  ai: AiClient,
 ): Promise<DocIngredientInfo> {
   const data = bytes.toString('base64')
-  const doc: Anthropic.Beta.BetaContentBlockParam = mediaType === 'application/pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } }
-    : { type: 'image', source: { type: 'base64', media_type: mediaType, data } }
+  const doc: AiPart = mediaType === 'application/pdf'
+    ? { type: 'pdf', base64: data }
+    : { type: 'image', mediaType, base64: data }
 
   const { categories, guide, paths } = taxonomyGuide(taxonomy)
-  const out = await claudeJson<Extracted>({
+  const out = await aiJson<Extracted>({
     ai,
     content: [doc, { type: 'text', text: instructions(guide, paths) }],
     schema: schema(categories),

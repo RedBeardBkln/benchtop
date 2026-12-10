@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { TOOLS } from '@/lib/tools'
 import { pageMetadata } from '@/lib/seo'
 
@@ -30,7 +30,7 @@ export default function ToolsPage() {
           ))}
         </ul>
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { InviteCta, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, SiteLayout } from '@/components/site/site-layout'
 import { ArticleBody } from '@/components/site/article-body'
 import { JsonLd } from '@/components/site/json-ld'
 import { ARTICLE_AUTHOR, TOPICS, articleOutline, formatDate, guidesForTopic, readingMinutes, type Article } from '@/lib/articles'
@@ -67,7 +67,7 @@ export function ArticlePage({ article }: { article: Article }) {
           </ul>
         </section>
       )}
-      <InviteCta title="Do this math without the spreadsheet" text="Benchtop builds the formula, the Nutrition Facts panel, the ingredient statement and the cost per serving in one place. It is invitation only during the beta." />
+      <SignupCta title="Do this math without the spreadsheet" text="Benchtop builds the formula, the Nutrition Facts panel, the ingredient statement and the cost per serving in one place." />
     </SiteLayout>
   )
 }

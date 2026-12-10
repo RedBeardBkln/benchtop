@@ -3,15 +3,17 @@ import Anthropic from '@anthropic-ai/sdk'
 import { and, eq, gte, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { aiKeys, aiUsage } from '@/lib/db/schema'
-import { ENTITLED_STATUSES } from '@/lib/billing/entitlement'
-import { allowanceState, monthlyAllowanceUsd, monthStart, type AllowanceState } from './allowance'
 import { decryptApiKey } from './key-crypto'
 import { OPENAI_DEFAULT_MODEL } from './openai'
 import { fromAnthropicUsage, usageCostMicros, type TokenUsage } from './pricing'
 
-// Every AI call goes through getAi(): it picks the key (the team's own, else the platform's) and,
-// on the platform's key, refuses once the team has used its monthly allowance. Each call's usage
-// is then recorded with `record`, which is what the allowance is measured from.
+// Every AI call goes through getAi(). AI runs on the team's own Claude or OpenAI key: an owner or
+// admin adds it in Settings › AI and the team pays the provider directly, which keeps the
+// subscription price low. Either key runs every feature (lib/ai-json.ts speaks both).
+// Without a key, reading labels, photos and spec sheets still works on the platform's Claude key,
+// up to a monthly fair-use amount per team; the other features need a key. Internal
+// billing-exempt accounts use the platform's key for everything, with no limit.
+// Each call's usage is recorded with `record` (cost is only counted on the platform's key).
 
 export type AiFeature =
   | 'sous_chef'
@@ -30,7 +32,6 @@ export type AiProvider = 'anthropic' | 'openai'
 export type AiCaller = {
   account: { id: string; billingExempt: boolean }
   user: { id: string }
-  subscription: { status: string; aiAddonQuantity: number } | null
 }
 
 export type AnthropicAi = {
@@ -49,28 +50,57 @@ export type OpenAiAi = {
   record: (model: string, usage: TokenUsage) => Promise<void>
 }
 
-export type AiGrant = { ok: true; ai: AnthropicAi | OpenAiAi } | { ok: false; res: NextResponse }
+export type AiClient = AnthropicAi | OpenAiAi
 
-export const AI_LIMIT_CODE = 'ai_limit_reached'
+export type AiGrant = { ok: true; ai: AiClient } | { ok: false; res: NextResponse }
 
-/** Add-on units that count: only while the subscription grants access */
-export function addonUnits(sub: AiCaller['subscription']): number {
-  return sub && ENTITLED_STATUSES.includes(sub.status) ? sub.aiAddonQuantity : 0
+/** Features that run on the platform's key for a team without one: reading labels, photos and spec sheets */
+export const PLATFORM_READING_FEATURES: ReadonlySet<AiFeature> = new Set<AiFeature>([
+  'ingredient_photos', 'label_parse', 'intake_label', 'doc_nutrients',
+])
+
+/** Fair use of the platform's key per team per calendar month (UTC), in US dollars at list price */
+export const PLATFORM_READING_MONTHLY_USD = 5
+
+/** The error code when a feature needs a key the team hasn't added (the UI links to Settings › AI) */
+export const AI_KEY_REQUIRED_CODE = 'ai_key_required'
+
+/**
+ * Which AI features a team can use. 'all' with its own key (either provider), or the platform's key
+ * for internal billing-exempt accounts; 'reading' (labels, photos and spec sheets on the platform's
+ * key) without one; 'none' when there is no platform key either. Pure.
+ */
+export type AiAvailability = 'all' | 'reading' | 'none'
+
+export function aiAvailability(a: { keyProvider: AiProvider | null; billingExempt: boolean; platformKey: boolean }): AiAvailability {
+  if (a.keyProvider) return 'all'
+  if (!a.platformKey) return 'none'
+  return a.billingExempt ? 'all' : 'reading'
 }
 
-/** Platform AI the team has used this month, against its allowance */
-export async function teamAllowance(caller: AiCaller, now = new Date()): Promise<AllowanceState> {
+export const monthStart = (now: Date = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+export const nextMonthStart = (now: Date = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
+
+/** The platform's key the team has used this month, in micro-dollars */
+async function platformSpendMicros(accountId: string, now = new Date()): Promise<number> {
   const [row] = await db
     .select({ micros: sql<string>`coalesce(sum(${aiUsage.costMicros}), 0)` })
     .from(aiUsage)
-    .where(and(eq(aiUsage.accountId, caller.account.id), eq(aiUsage.ownKey, false), gte(aiUsage.createdAt, monthStart(now))))
-  const allowance = monthlyAllowanceUsd({ billingExempt: caller.account.billingExempt, addonUnits: addonUnits(caller.subscription) })
-  return allowanceState(Number(row?.micros ?? 0), allowance, now)
+    .where(and(eq(aiUsage.accountId, accountId), eq(aiUsage.ownKey, false), gte(aiUsage.createdAt, monthStart(now))))
+  return Number(row?.micros ?? 0)
 }
+
+export const hasPlatformKey = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim())
 
 export async function loadAiKey(accountId: string) {
   const [row] = await db.select().from(aiKeys).where(eq(aiKeys.accountId, accountId)).limit(1)
   return row ?? null
+}
+
+/** For pages: what the team can use right now */
+export async function teamAiAvailability(caller: AiCaller): Promise<AiAvailability> {
+  const key = await loadAiKey(caller.account.id)
+  return aiAvailability({ keyProvider: (key?.provider as AiProvider | undefined) ?? null, billingExempt: caller.account.billingExempt, platformKey: hasPlatformKey() })
 }
 
 function recorder(caller: AiCaller, feature: AiFeature, provider: AiProvider, ownKey: boolean) {
@@ -93,41 +123,11 @@ function recorder(caller: AiCaller, feature: AiFeature, provider: AiProvider, ow
   }
 }
 
-function limitResponse(state: AllowanceState) {
-  const resets = new Date(state.resetsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
-  return NextResponse.json({
-    error: `Your team has used this month’s included AI. It resets on ${resets}. To keep going now, an owner or admin can add your team’s own Claude or OpenAI key, or the owner can add more AI, in Settings › AI.`,
-    code: AI_LIMIT_CODE,
-  }, { status: 402 })
+function keyRequired(error = 'This AI feature runs on your team’s own Claude or OpenAI key. An owner or admin can add one in Settings › AI.') {
+  return NextResponse.json({ error, code: AI_KEY_REQUIRED_CODE }, { status: 402 })
 }
 
-/**
- * The AI to use for one feature. `openai: true` lets the feature run on a team's OpenAI key
- * (only Sous Chef supports it); other features fall back to the platform's Claude key when a team
- * has an OpenAI key, and count toward the allowance.
- */
-export async function getAi(caller: AiCaller, feature: AiFeature, opts: { openai?: boolean } = {}): Promise<AiGrant> {
-  const key = await loadAiKey(caller.account.id)
-  if (key && (key.provider === 'anthropic' || (key.provider === 'openai' && opts.openai))) {
-    let apiKey: string
-    try {
-      apiKey = decryptApiKey(key.keyCiphertext)
-    } catch (e) {
-      console.error('[ai] could not decrypt the team key', e)
-      return { ok: false, res: NextResponse.json({ error: 'Your team’s AI key couldn’t be read. An owner or admin can add it again in Settings › AI.' }, { status: 500 }) }
-    }
-    if (key.provider === 'anthropic') {
-      const record = recorder(caller, feature, 'anthropic', true)
-      return { ok: true, ai: { provider: 'anthropic', client: new Anthropic({ apiKey }), ownKey: true, record: (m, u) => record(m, fromAnthropicUsage(u)) } }
-    }
-    return { ok: true, ai: { provider: 'openai', apiKey, model: key.model ?? OPENAI_DEFAULT_MODEL, ownKey: true, record: recorder(caller, feature, 'openai', true) } }
-  }
-
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return { ok: false, res: NextResponse.json({ error: 'AI isn’t configured. An owner or admin can add your team’s own key in Settings › AI.' }, { status: 503 }) }
-  }
-  const state = await teamAllowance(caller)
-  if (state.exhausted) return { ok: false, res: limitResponse(state) }
+function platformAi(caller: AiCaller, feature: AiFeature): AiGrant {
   const record = recorder(caller, feature, 'anthropic', false)
   return {
     ok: true,
@@ -135,10 +135,33 @@ export async function getAi(caller: AiCaller, feature: AiFeature, opts: { openai
   }
 }
 
-/** For features that only run on Claude */
-export async function getClaude(caller: AiCaller, feature: AiFeature): Promise<{ ok: true; ai: AnthropicAi } | { ok: false; res: NextResponse }> {
-  const grant = await getAi(caller, feature)
-  if (!grant.ok) return grant
-  if (grant.ai.provider !== 'anthropic') throw new Error('unreachable: OpenAI was not requested')
-  return { ok: true, ai: grant.ai }
+/** The AI to use for one feature: the team's own key, else the platform's where allowed */
+export async function getAi(caller: AiCaller, feature: AiFeature): Promise<AiGrant> {
+  const key = await loadAiKey(caller.account.id)
+  if (key) {
+    let apiKey: string
+    try {
+      apiKey = decryptApiKey(key.keyCiphertext)
+    } catch (e) {
+      console.error('[ai] could not decrypt the team key', e)
+      return { ok: false, res: NextResponse.json({ error: 'Your team’s AI key couldn’t be read. An owner or admin can add it again in Settings › AI.' }, { status: 500 }) }
+    }
+    if (key.provider === 'openai') {
+      return { ok: true, ai: { provider: 'openai', apiKey, model: key.model ?? OPENAI_DEFAULT_MODEL, ownKey: true, record: recorder(caller, feature, 'openai', true) } }
+    }
+    const record = recorder(caller, feature, 'anthropic', true)
+    return { ok: true, ai: { provider: 'anthropic', client: new Anthropic({ apiKey }), ownKey: true, record: (m, u) => record(m, fromAnthropicUsage(u)) } }
+  }
+
+  if (!hasPlatformKey()) return { ok: false, res: keyRequired() }
+  if (caller.account.billingExempt) return platformAi(caller, feature)
+  if (!PLATFORM_READING_FEATURES.has(feature)) return { ok: false, res: keyRequired() }
+  if (await platformSpendMicros(caller.account.id) >= PLATFORM_READING_MONTHLY_USD * 1_000_000) {
+    const resets = nextMonthStart().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+    return {
+      ok: false,
+      res: keyRequired(`Your team has used this month’s label and photo reading on Benchtop’s AI. It resets on ${resets}. To keep going now, an owner or admin can add your team’s own Claude or OpenAI key in Settings › AI.`),
+    }
+  }
+  return platformAi(caller, feature)
 }

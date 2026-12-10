@@ -54,7 +54,7 @@ export function ChatThread({ empty }: { empty: React.ReactNode }) {
             {m.error && (
               <p className="text-sm text-red-600">
                 {m.error}
-                {m.aiLimit && <> <Link href="/settings/ai" className="font-medium underline">Go to Settings › AI</Link></>}
+                {m.aiSetup && <> <Link href="/settings/ai" className="font-medium underline">Go to Settings › AI</Link></>}
               </p>
             )}
           </div>

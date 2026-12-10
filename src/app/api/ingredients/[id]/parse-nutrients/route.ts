@@ -6,7 +6,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getOwnedIngredient, notFoundResponse } from '@/lib/tenancy'
 import { DocParseError, docMediaType, extractNutrientsFromDoc } from '@/lib/doc-nutrients'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
 import { AdminNotConfiguredError, DOCS_BUCKET, getSupabaseAdmin } from '@/lib/supabase/admin'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     )
   }
 
-  const grant = await getClaude(ctx, 'doc_nutrients')
+  const grant = await getAi(ctx, 'doc_nutrients')
   if (!grant.ok) return grant.res
 
   let dl: { data: Blob | null; error: unknown }

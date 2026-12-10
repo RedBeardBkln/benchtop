@@ -181,23 +181,18 @@ export const settingsPrivacyTour: Tour = {
 }
 
 export const settingsAiTour: Tour = {
-  id: 'settings-ai-v1',
+  id: 'settings-ai-v2',
   paths: ['/settings/ai'],
   steps: [
     {
-      target: 'settings-ai-usage',
-      title: 'Your AI this month',
-      body: 'Sous Chef, label reading, lab intake and AI research all use AI. This meter shows how much of your team’s included AI is used. It resets on the 1st.',
+      target: 'settings-ai-status',
+      title: 'Is AI on?',
+      body: 'Label and photo reading works on Benchtop’s AI. Sous Chef, lab intake, formulation import and AI research turn on when your team adds its own key.',
     },
     {
       target: 'settings-ai-key',
       title: 'Bring your own key',
-      body: 'Owners and admins can add the team’s own Claude or OpenAI key. Your AI then runs on your provider account, with no limit here.',
-    },
-    {
-      target: 'settings-ai-addon',
-      title: 'Or add more AI',
-      body: 'The owner can add AI add-ons to the subscription to raise the monthly allowance.',
+      body: 'Owners and admins add the team’s own Claude or OpenAI key. Your AI runs on your provider account and you pay them directly for what you use.',
     },
   ],
 }

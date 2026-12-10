@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Building2, Cookie, CreditCard, Download, KeyRound, Lock, ShieldCheck, Sparkles } from 'lucide-react'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { LEGAL_CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE } from '@/lib/legal'
 import { pageMetadata } from '@/lib/seo'
 
@@ -39,8 +39,8 @@ const PRINCIPLES = [
   },
   {
     icon: Sparkles,
-    title: 'AI that works for you only',
-    text: 'When you use an AI feature, the content you submit is sent to our AI provider to produce the result for you. It isn’t sold or shared.',
+    title: 'AI on your own account',
+    text: 'Label and photo reading runs on our AI provider, Anthropic. Every other AI feature runs on your team’s own Claude or OpenAI key, stored encrypted, and once you add one, reading does too. What you submit is used to produce the result for you. It isn’t sold or shared.',
   },
   {
     icon: Download,
@@ -57,11 +57,13 @@ const PRINCIPLES = [
 const PROVIDERS = [
   { name: 'Supabase', role: 'Database hosting, sign-in and private document storage' },
   { name: 'Stripe', role: 'Payments and subscriptions' },
-  { name: 'Anthropic', role: 'AI features, such as reading label photos and spec sheets, and Sous Chef' },
+  { name: 'Anthropic', role: 'Reading label photos and spec sheets for accounts without their own AI key' },
+  { name: 'Your AI provider (Anthropic or OpenAI)', role: 'Every AI feature, including Sous Chef, once your team adds its own key' },
   { name: 'USDA FoodData Central', role: 'Nutrient lookups (your search terms)' },
   { name: 'Brave Search', role: 'Web lookups (your search terms)' },
   { name: 'Vercel', role: 'Hosting for the app and this site' },
-  { name: 'Resend', role: 'Account emails, such as password resets' },
+  { name: 'Resend', role: 'Account emails, such as sign-up confirmations and password resets' },
+  { name: 'Cloudflare', role: 'The spam check on the sign-up form' },
 ]
 
 export default function TrustPage() {
@@ -102,12 +104,11 @@ export default function TrustPage() {
           </ul>
         </div>
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-gray-900">If you request an invite</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900">When you sign up</h2>
           <p className="mt-2 text-gray-600 leading-relaxed">
-            The request form asks for your name and email, and optionally your company, role, team size and what you’d
-            like to use Benchtop for. We use it only to review your request and contact you about the beta. We keep a
-            one-way fingerprint of your IP address to stop spam, never the address itself. To have a request deleted,
-            email us.
+            Sign-up asks for your name, email and a password, and optionally your company. A Cloudflare Turnstile check
+            keeps automated scripts out; we receive only whether it passed. Your password is stored only as a salted hash
+            by our authentication provider.
           </p>
 
           <h2 className="mt-8 text-2xl font-semibold tracking-tight text-gray-900">The full documents</h2>
@@ -125,7 +126,7 @@ export default function TrustPage() {
         </div>
       </section>
 
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

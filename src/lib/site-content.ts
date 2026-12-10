@@ -1,5 +1,4 @@
 import { PLAN_PRICE_USD } from '@/lib/billing/seats'
-import { AI_ADDON, AI_INCLUDED_USD } from '@/lib/ai/allowance'
 import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
 // Copy for the public site. Prices and the trial length come from the billing rules, so the site
@@ -76,7 +75,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       'Answers on texture, shelf life, sugar reduction, emulsions and more, with the reasons behind each suggestion.',
       'Ingredient swaps and strategies for hitting a target, in the context of the formulation you have open.',
       'A shared lab notebook of the team’s decisions and learnings, which Sous Chef applies in every later conversation.',
-      'Bring your own AI: run Sous Chef on your team’s own Claude or OpenAI account and model, with no limit from Benchtop. Everyday use is included.',
+      'Bring your own AI: run Sous Chef on your team’s own Claude or OpenAI account and model, with no limit from Benchtop.',
     ],
   },
   {
@@ -141,7 +140,7 @@ export const HOME_HIGHLIGHTS: { icon: SiteIcon; title: string; text: string }[] 
   { icon: 'flask', title: 'Formulate', text: 'Weights, percentages and batch size stay in step. Every iteration is kept.' },
   { icon: 'label', title: 'Label', text: 'Live nutrition, an FDA-style Nutrition Facts panel and the ingredient statement.' },
   { icon: 'library', title: 'Build your library', text: 'USDA imports, plus AI that reads packages, product pages and spec sheets.' },
-  { icon: 'chef', title: 'Ask Sous Chef', text: 'Food science answers and ingredient swaps, beside the recipe you have open, on your own Claude or OpenAI account if you like.' },
+  { icon: 'chef', title: 'Ask Sous Chef', text: 'Food science answers and ingredient swaps, beside the recipe you have open, on your own Claude or OpenAI account.' },
   { icon: 'coins', title: 'Cost it', text: 'Cost per batch, kilo, serving and package, and stock that updates with production.' },
   { icon: 'users', title: 'Work with clients', text: 'Client records, team roles and project-level permissions.' },
 ]
@@ -160,37 +159,37 @@ export const PRICING = {
   yearlySavings: PLAN_PRICE_USD.month * 12 - PLAN_PRICE_USD.year,
 }
 
-// How AI is paid for, said plainly: the included AI covers everyday tasks; heavy use runs on the
-// team's own provider account or an add-on. Shown on /pricing and reused in the FAQ.
+// How AI is paid for, said plainly: reading labels and photos is included; everything else runs on
+// the team's own Claude or OpenAI key, which keeps the subscription price low. Shown on /pricing.
 export const AI_PLAN = {
   title: 'Your AI, your way',
-  lead: 'Benchtop works with the AI platform you already trust. Everyday AI tasks are included. For heavier work, connect your own Claude or OpenAI account, or add more AI to your plan.',
+  lead: 'Reading labels, photos and spec sheets is included. The rest of Benchtop’s AI runs on your team’s own Claude or OpenAI account: an owner or admin adds an API key in Settings, and you pay your provider directly for what you use, with no markup from us.',
   options: [
     {
-      key: 'included',
-      title: 'Included every month',
-      price: `$${AI_INCLUDED_USD} of AI a month`,
-      text: 'Covers the everyday tasks: reading label photos, product pages and spec sheets, Lab Intake, and quick questions to Sous Chef. It resets on the 1st, and Settings shows how much is left.',
+      key: 'off',
+      title: 'Included',
+      price: 'Label and photo reading',
+      text: 'Read package photos, Nutrition Facts panels, competitor labels, lab container labels and spec sheets with no key, up to a fair-use amount each month.',
     },
     {
-      key: 'own',
-      title: 'Bring your own AI',
-      price: 'No Benchtop limit',
-      text: 'Connect your team’s own Claude or OpenAI account with an API key. Your AI runs under your agreement with your provider, on the model you choose, and you pay them directly at their rates, with no markup from us.',
+      key: 'claude',
+      title: 'With a Claude key',
+      price: 'Every AI feature',
+      text: 'Sous Chef, product page reading, Lab Intake sorting, formulation import and AI research, plus reading with no monthly limit, on your Anthropic account.',
     },
     {
-      key: 'addon',
-      title: 'Or add more AI',
-      price: `$${AI_ADDON.price.month}/month per add-on`,
-      text: `Each add-on gives your team $${AI_ADDON.usdPerUnit} more AI a month ($${AI_ADDON.price.year}/year on yearly plans). Add or remove add-ons in Settings at any time.`,
+      key: 'openai',
+      title: 'Or an OpenAI key',
+      price: 'Every AI feature',
+      text: 'The same features on your OpenAI account, on the model you choose.',
     },
   ],
-  note: 'Why it works this way: a quick label read costs about a cent, but a long Sous Chef session that reviews many formulations or searches the web can cost far more. Rather than raise everyone’s price or hide a limit, we include the everyday AI and let teams who lean on Sous Chef run it on their own account. A Claude key powers every AI feature; an OpenAI key powers Sous Chef, while label and photo reading keep using the included AI.',
+  note: 'Why it works this way: a label read costs about a cent, so it’s included. A long Sous Chef session that reviews many formulations or searches the web can cost far more, and bundling that would mean raising everyone’s price. Instead the subscription stays low, and the heavier AI runs under your own agreement with your provider. Keys are checked before saving and stored encrypted.',
 }
 
 export const PLAN_INCLUDES = [
   'Every feature, with no tiers',
-  `$${AI_INCLUDED_USD} of AI each month for everyday tasks, or bring your own Claude or OpenAI key`,
+  'Label and photo reading included; the rest of the AI on your own Claude or OpenAI key, with no markup',
   'Unlimited projects, formulations and ingredients',
   'Nutrition Facts panels and ingredient statements',
   'Sous Chef AI assistant and the team lab notebook',
@@ -204,7 +203,7 @@ export type SiteFaqGroup = { title: string; faqs: SiteFaq[] }
 
 export const FAQ_GROUPS: SiteFaqGroup[] = [
   {
-    title: 'The beta',
+    title: 'Getting started',
     faqs: [
       {
         q: 'What is Benchtop?',
@@ -215,20 +214,16 @@ export const FAQ_GROUPS: SiteFaqGroup[] = [
         a: 'Product developers and food scientists at brands and startups, co-manufacturers, and consultants who formulate for clients. If you live in spreadsheets to build recipes and labels, it is for you.',
       },
       {
-        q: 'How do I join the beta?',
-        a: 'Send a request from the Request an invite page. We review every request and email an invitation link to the people we can take on. The link lets you create your login and your company’s private workspace.',
+        q: 'How do I sign up?',
+        a: 'Click Start free trial and sign up with your email or Google account. You get your company’s own private workspace straight away, and a checklist on the Projects page walks you through the first steps.',
       },
       {
-        q: 'How long does it take to hear back?',
-        a: 'We read every request, usually within a few business days. We add beta accounts in small groups so we can help each one get set up, so there can be a short wait.',
+        q: 'My company already uses Benchtop. Should I sign up?',
+        a: 'No. Ask the account’s owner or an admin to invite you from the Team page, and use the link they send you. Signing up on your own creates a separate, empty account.',
       },
       {
-        q: 'What do you expect from beta testers?',
-        a: 'Use Benchtop for real work and tell us what gets in the way. There is a feedback link at the bottom of every page in the app for bug reports and feature requests, and they come straight to the people building it.',
-      },
-      {
-        q: 'I was invited by a coworker. Do I need to request an invite?',
-        a: 'No. If your company already uses Benchtop, the account’s owner or an admin can invite you from the Team page. Use the link they send you.',
+        q: 'How do I tell you what’s missing?',
+        a: 'There is a feedback link at the bottom of every page in the app for bug reports and feature requests, and they come straight to the people building it.',
       },
     ],
   },
@@ -241,11 +236,11 @@ export const FAQ_GROUPS: SiteFaqGroup[] = [
       },
       {
         q: 'Is AI included?',
-        a: `Yes. Every account gets $${AI_INCLUDED_USD} of AI a month, measured from what each request actually costs. That covers everyday tasks like reading label photos, product pages and spec sheets, Lab Intake and quick Sous Chef questions. Long Sous Chef sessions use much more, so teams that rely on Sous Chef connect their own Claude or OpenAI account, or add AI add-ons ($${AI_ADDON.usdPerUnit} more a month for $${AI_ADDON.price.month} a month each). If the included AI runs out, AI features pause until the 1st; everything else keeps working.`,
+        a: 'Reading labels, photos and spec sheets is included, up to a fair-use amount each month. The other AI features (Sous Chef, product page reading, Lab Intake sorting, formulation import and AI research) run on your team’s own Claude (Anthropic) or OpenAI account. An owner or admin adds an API key in Settings › AI, and you pay your provider directly for what you use, with no markup from us. That is part of how the subscription price stays low. Either key runs every AI feature.',
       },
       {
-        q: 'Why would I use my own AI key?',
-        a: 'You choose the AI. Connect your team’s Claude (Anthropic) or OpenAI account, pick the model, and use Sous Chef as much as you like with no limit from Benchtop. You pay your provider directly at their rates, with no markup from us, and your AI requests run under your own agreement with them, which many companies already have in place. An owner or admin adds the key in Settings › AI; it’s checked before saving, stored encrypted, and never shown again.',
+        q: 'Why do I need my own AI key?',
+        a: 'Because AI costs vary so much with use, bundling it would mean a higher price for everyone. With your own key, you choose the AI and the model, use Sous Chef as much as you like with no limit from Benchtop, and your requests run under your own agreement with your provider, which many companies already have in place. The key is checked before saving, stored encrypted, and never shown again.',
       },
       {
         q: 'Is there a free trial?',
@@ -282,7 +277,7 @@ export const FAQ_GROUPS: SiteFaqGroup[] = [
       },
       {
         q: 'What happens to what I send to the AI features?',
-        a: 'When you use an AI feature, such as reading a label photo or asking Sous Chef a question, the content you submit is sent to our AI provider, Anthropic, to produce the result. It is used to answer you, not sold or shared. If your team adds its own Claude or OpenAI key, those features run on your account with that provider instead.',
+        a: 'When you use an AI feature, such as reading a label photo or asking Sous Chef a question, the content you submit is sent to your team’s AI provider (Anthropic or OpenAI), using the key your team added, to produce the result. It runs under your agreement with that provider and is used to answer you, not sold or shared.',
       },
       {
         q: 'Can I get my data out?',

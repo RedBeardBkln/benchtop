@@ -1,5 +1,5 @@
 import type { HelpSection } from '../types'
-import { AI_ADDON, AI_INCLUDED_USD } from '@/lib/ai/allowance'
+import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
 export const billing: HelpSection = {
   slug: 'billing',
@@ -24,7 +24,7 @@ export const billing: HelpSection = {
         {
           type: 'terms',
           items: [
-            { term: 'Paid subscriber', text: 'Starts with a **60-day free trial**. After that, a subscription is needed.' },
+            { term: 'Paid subscriber', text: `Starts with a **${PAID_TRIAL_DAYS}-day free trial**, with no card needed. After that, a subscription is needed. Every account made through sign-up is this type.` },
             { term: 'Free for a set time', text: 'Free for a set number of days from sign-up, then a subscription is needed.' },
             { term: 'Free for life', text: 'Never needs a subscription. Some of these plans have a limit on how many extra people can join.' },
           ],
@@ -134,22 +134,27 @@ export const billing: HelpSection = {
     },
     {
       slug: 'ai',
-      title: 'AI included each month, and using your own key',
-      summary: 'How much AI your plan includes, what happens when it runs out, and how to add more.',
+      title: 'Turning on AI with your own key',
+      summary: 'Label and photo reading is included; the other AI features run on your team’s own Claude or OpenAI key. How to add one.',
       blocks: [
         {
           type: 'p',
-          text: `Sous Chef, label and photo reading, lab intake and AI research all use AI. Every account includes **$${AI_INCLUDED_USD} of AI each month**, measured from what each request actually costs. A quick question costs about a cent; a long Sous Chef answer that looks up many formulations or searches the web can cost much more. See how much is used on [Settings → AI](/settings/ai). It resets on the 1st of each month.`,
+          text: 'Reading package photos, labels and spec sheets works on Benchtop’s AI with no key, up to a fair-use amount each month. Sous Chef, product page reading, lab intake sorting, formulation import and AI research run on your team’s own Claude (Anthropic) or OpenAI account, so you pay the provider directly for what you use, with no markup from us. That keeps the Benchtop subscription price low.',
         },
         {
-          type: 'p',
-          text: 'When it runs out, AI features stop with a message saying so until the 1st. Everything else in Benchtop keeps working. To keep going, there are two choices:',
+          type: 'steps',
+          items: [
+            'Create an API key with your provider: console.anthropic.com for Claude, or platform.openai.com for OpenAI.',
+            'An owner or admin goes to [Settings → AI](/settings/ai) and clicks `Add a key`.',
+            'Choose the provider, paste the key and save. For OpenAI, pick the model to use.',
+          ],
         },
         {
           type: 'list',
           items: [
-            `**Add AI add-ons** (owner only, on a subscription): each adds $${AI_ADDON.usdPerUnit} of AI a month for $${AI_ADDON.price.month} a month or $${AI_ADDON.price.year} a year. Stripe prorates the change on your next invoice.`,
-            '**Use your own key** (owners and admins): add your team’s Claude (Anthropic) or OpenAI API key. Your team’s AI then runs on your account with that provider, with no limit in Benchtop, and you pay the provider directly. A Claude key runs every AI feature; an OpenAI key runs Sous Chef, while the other AI features keep using your included AI.',
+            'A **Claude** or an **OpenAI** key runs every AI feature, and reading on it has no monthly limit.',
+            'Without a key, label, photo and spec sheet reading still works. The other AI features show a message pointing to Settings › AI. Everything else in Benchtop works as usual.',
+            'If your team reaches the monthly reading amount without a key, reading pauses until the 1st, or until a key is added.',
           ],
         },
         {
@@ -162,7 +167,7 @@ export const billing: HelpSection = {
   faqs: [
     {
       q: 'How much does Benchtop cost?',
-      a: '$25 a month or $250 a year for each person on the account, whether they are the owner, an admin or a member. New paid accounts start with a 60-day free trial.',
+      a: `$25 a month or $250 a year for each person on the account, whether they are the owner, an admin or a member. New accounts start with a ${PAID_TRIAL_DAYS}-day free trial.`,
     },
     {
       q: 'If I subscribe during my free trial, am I charged right away?',

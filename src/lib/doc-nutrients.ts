@@ -1,4 +1,5 @@
-import type { AnthropicAi } from '@/lib/ai/access'
+import type { AiClient } from '@/lib/ai/access'
+import { aiText, type AiPart } from '@/lib/ai-json'
 import { db } from '@/lib/db'
 import { nutrients } from '@/lib/db/schema'
 import { convertToUnit } from '@/lib/units'
@@ -29,12 +30,12 @@ export class DocParseError extends Error {}
 /**
  * Nutrients read from the document, and `unconvertible`: values left out because their unit can't be
  * converted to the nutrient's own (e.g. vitamin E in IU with no form stated), as "Vitamin E (IU → mg)".
- * `ai` comes from getClaude(ctx, 'doc_nutrients'); the call's usage is recorded against the team's allowance.
+ * `ai` comes from getAi(ctx, 'doc_nutrients'); the call's usage is recorded.
  */
 export async function extractNutrientsFromDoc(
   bytes: Buffer,
   mediaType: DocMediaType,
-  ai: AnthropicAi,
+  ai: AiClient,
 ): Promise<{ nutrients: DocNutrient[]; unconvertible: string[] }> {
   const base64 = bytes.toString('base64')
   const allNutrients = await db
@@ -44,27 +45,18 @@ export async function extractNutrientsFromDoc(
 
   const nutrientList = allNutrients.map(n => `${n.id}|${n.name}|${n.unit}`).join('\n')
 
-  const docContent = mediaType === 'application/pdf'
-    ? ({
-        type: 'document' as const,
-        source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: base64 },
-      })
-    : ({
-        type: 'image' as const,
-        source: { type: 'base64' as const, media_type: mediaType, data: base64 },
-      })
+  const docContent: AiPart = mediaType === 'application/pdf'
+    ? { type: 'pdf', base64 }
+    : { type: 'image', mediaType, base64 }
 
-  const message = await ai.client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 2048,
-    messages: [
+  const raw = (await aiText({
+    ai,
+    maxTokens: 2048,
+    content: [
+      docContent,
       {
-        role: 'user',
-        content: [
-          docContent,
-          {
-            type: 'text',
-            text: `Extract all nutrient values from this food specification document, nutrition facts panel, or Certificate of Analysis.
+        type: 'text',
+        text: `Extract all nutrient values from this food specification document, nutrition facts panel, or Certificate of Analysis.
 
 All values must be expressed per 100 g of ingredient. If the document expresses values per serving, divide by the serving weight in grams and multiply by 100.
 
@@ -84,14 +76,9 @@ Rules:
 - A percentage of the ingredient by weight is grams per 100 g (e.g. 0.2% vitamin K = 0.2 g = 200,000 mcg per 100 g)
 - Potency per gram of powder (e.g. "100,000 IU/g") × 100 is the amount per 100 g
 ${VITAMIN_UNIT_RULES}`,
-          },
-        ],
       },
     ],
-  })
-  await ai.record(message.model, message.usage)
-
-  const raw = message.content[0]?.type === 'text' ? message.content[0].text.trim() : ''
+  })).trim()
 
   let results: Array<{ nutrientId: string; amountPer100g: number; unit?: string }> = []
   try {

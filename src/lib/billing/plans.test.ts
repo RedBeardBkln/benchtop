@@ -48,7 +48,7 @@ describe('asAccountPlan / describePlan', () => {
     expect(asAccountPlan('free_period')).toBe('free_period')
   })
   it('describes each plan', () => {
-    expect(describePlan('paid')).toMatch(/60-day free trial/)
+    expect(describePlan('paid')).toMatch(/30-day free trial/)
     expect(describePlan('free_period', 180)).toMatch(/180 days/)
     expect(describePlan('free_lifetime')).toBe('Free for life')
   })

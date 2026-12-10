@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   // glpk.js loads its own .wasm at runtime, and no .wasm files are imported
   // directly in app code. Turbopack handles wasm natively when needed.
   turbopack: {},
+
+  // Sign-up is open now: the old invitation request page goes to the sign-up page
+  async redirects() {
+    return [{ source: '/request-invite', destination: '/signup', permanent: true }]
+  },
 }
 
 export default nextConfig

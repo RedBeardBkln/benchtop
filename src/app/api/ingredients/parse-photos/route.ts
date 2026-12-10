@@ -4,7 +4,8 @@ import { db } from '@/lib/db'
 import { nutrients } from '@/lib/db/schema'
 import { convertToUnit } from '@/lib/units'
 import { VITAMIN_UNIT_RULES } from '@/lib/vitamin-units-prompt'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
+import { aiText, extractJson, type AiPart } from '@/lib/ai-json'
 
 type MediaType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'
 
@@ -23,8 +24,7 @@ export async function POST(req: NextRequest) {
   if (!formData) return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
 
   const SLOTS = ['label_photo', 'panel_photo', 'deck_photo'] as const
-  type ImageBlock = { type: 'image'; source: { type: 'base64'; media_type: MediaType; data: string } }
-  const imageBlocks: ImageBlock[] = []
+  const imageBlocks: AiPart[] = []
   const slotLabels: string[] = []
 
   for (const slot of SLOTS) {
@@ -34,14 +34,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `${slot} must be under 12 MB` }, { status: 400 })
     }
     const data = Buffer.from(await file.arrayBuffer()).toString('base64')
-    imageBlocks.push({ type: 'image', source: { type: 'base64', media_type: toMediaType(file.type), data } })
+    imageBlocks.push({ type: 'image', mediaType: toMediaType(file.type), base64: data })
     slotLabels.push(slot === 'label_photo' ? 'Product Label' : slot === 'panel_photo' ? 'Nutrition Facts Panel' : 'Ingredient Deck')
   }
 
   if (imageBlocks.length === 0)
     return NextResponse.json({ error: 'At least one photo is required' }, { status: 400 })
 
-  const grant = await getClaude(auth.ctx, 'ingredient_photos')
+  const grant = await getAi(auth.ctx, 'ingredient_photos')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
@@ -88,22 +88,8 @@ NUTRIENT LIST (match nutrientId exactly — use UUID only, never the name):
 ${nutrientList}`
 
   try {
-    const message = await ai.client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
-      messages: [{
-        role: 'user',
-        content: [
-          ...imageBlocks,
-          { type: 'text', text: prompt },
-        ],
-      }],
-    })
-    await ai.record(message.model, message.usage)
-
-    const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-    const json = raw.replace(/^```[a-z]*\n?/m, '').replace(/\n?```\s*$/m, '').trim()
-    const parsed = JSON.parse(json)
+    const raw = await aiText({ ai, maxTokens: 4096, content: [...imageBlocks, { type: 'text', text: prompt }] })
+    const parsed = JSON.parse(extractJson(raw))
 
     // Validate nutrient IDs against the fetched list
     // Keep known nutrients, in each nutrient's own unit (converting if the model reported another)

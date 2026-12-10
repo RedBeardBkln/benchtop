@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { ArticleCard } from '@/components/site/article-page'
 import { TOPICS, guidesForTopic, type Topic } from '@/lib/articles'
 import { pageMetadata } from '@/lib/seo'
@@ -33,7 +33,7 @@ export default function GuidesPage() {
           </section>
         ))}
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

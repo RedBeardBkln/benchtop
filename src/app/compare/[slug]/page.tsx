@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { InviteCta, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, SiteLayout } from '@/components/site/site-layout'
 import { JsonLd } from '@/components/site/json-ld'
 import { COMPARISONS, findComparison } from '@/lib/compare'
 import { formatDate } from '@/lib/articles'
@@ -81,7 +81,7 @@ export default async function ComparePage({ params }: Props) {
           </p>
         )}
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

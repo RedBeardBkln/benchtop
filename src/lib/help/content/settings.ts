@@ -155,7 +155,7 @@ export const settings: HelpSection = {
         },
         {
           type: 'note',
-          text: 'Benchtop is invitation only, so Google sign-in works only for a Google account with the same email as your Benchtop login. If your Google email is different, sign in with your password. Signing in with Google doesn’t connect your calendar; do that in [Settings → Calendar](/settings/calendar).',
+          text: 'Use the Google account with the same email as your Benchtop login. A Google account with a different email isn’t linked to your login, so it would start a separate new account; sign in with your password instead. Signing in with Google doesn’t connect your calendar; do that in [Settings → Calendar](/settings/calendar).',
         },
       ],
     },

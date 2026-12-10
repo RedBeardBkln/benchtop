@@ -6,35 +6,27 @@ import { requireApi } from '@/lib/auth/context'
 import { db } from '@/lib/db'
 import { aiKeys } from '@/lib/db/schema'
 import { isTeamAdmin } from '@/lib/team-access'
-import { ENTITLED_STATUSES } from '@/lib/billing/entitlement'
-import { isAiAddonConfigured } from '@/lib/billing/stripe'
-import { AI_ADDON, AI_INCLUDED_USD } from '@/lib/ai/allowance'
-import { addonUnits, loadAiKey, teamAllowance } from '@/lib/ai/access'
+import { aiAvailability, hasPlatformKey, loadAiKey, type AiProvider } from '@/lib/ai/access'
 import { encryptApiKey, isKeyEncryptionConfigured, keyHint } from '@/lib/ai/key-crypto'
 import { listOpenAiModels } from '@/lib/ai/openai'
 
-// Settings › AI: the team's AI use this month, its own key (owners and admins), and the add-on.
+// Settings › AI: whether AI is on, and the team's own key (owners and admins manage it).
 
 export async function GET() {
   const auth = await requireApi({ allowUnentitled: true })
   if (!auth.ok) return auth.res
   const { ctx } = auth
 
-  const [usage, key] = await Promise.all([teamAllowance(ctx), loadAiKey(ctx.account.id)])
-  const sub = ctx.subscription
+  const key = await loadAiKey(ctx.account.id)
   return NextResponse.json({
-    usage,
-    includedUsd: AI_INCLUDED_USD,
+    availability: aiAvailability({
+      keyProvider: (key?.provider as AiProvider | undefined) ?? null,
+      billingExempt: ctx.account.billingExempt,
+      platformKey: hasPlatformKey(),
+    }),
     ownKey: key ? { provider: key.provider, hint: key.keyHint, model: key.model, updatedAt: key.updatedAt } : null,
     canManageKey: isTeamAdmin(ctx.role),
     keyStorageReady: isKeyEncryptionConfigured(),
-    addon: {
-      configured: isAiAddonConfigured(),
-      canBuy: ctx.role === 'owner',
-      subscribed: Boolean(sub?.stripeSubscriptionId && ENTITLED_STATUSES.includes(sub.status)),
-      units: addonUnits(sub),
-      ...AI_ADDON,
-    },
     billingExempt: ctx.account.billingExempt,
   })
 }

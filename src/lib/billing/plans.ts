@@ -1,11 +1,12 @@
-// Pure plan rules for accounts created from a platform-admin invitation. No imports on purpose,
-// like entitlement.ts, so it is safe in any runtime and trivially unit-testable.
+// Pure plan rules for new accounts: self-serve sign-ups are always 'paid'; a platform-admin
+// invitation can choose. No imports on purpose, like entitlement.ts, so it is safe in any runtime
+// and trivially unit-testable.
 
 export const ACCOUNT_PLANS = ['paid', 'free_lifetime', 'free_period'] as const
 export type AccountPlan = (typeof ACCOUNT_PLANS)[number]
 
 // Every paid subscriber starts with this many free days from signup
-export const PAID_TRIAL_DAYS = 60
+export const PAID_TRIAL_DAYS = 30
 // A free period must be longer than the paid trial, otherwise it is just a trial
 export const MIN_FREE_PERIOD_DAYS = PAID_TRIAL_DAYS + 1
 export const MAX_FREE_PERIOD_DAYS = 3650

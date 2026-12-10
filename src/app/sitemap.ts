@@ -9,7 +9,7 @@ const ORIGIN = getAppOrigin('https://benchtop.solutions')
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = [
-    '', '/features', '/pricing', '/faq', '/trust', '/request-invite', '/legal/privacy', '/legal/terms',
+    '', '/features', '/pricing', '/faq', '/trust', '/signup', '/legal/privacy', '/legal/terms',
     '/help', ...HELP_SECTIONS.map(s => `/help/${s.slug}`),
     '/guides', '/blog', '/tools', ...TOOLS.map(t => `/tools/${t.slug}`),
     '/compare', ...COMPARISONS.map(c => `/compare/${c.slug}`),

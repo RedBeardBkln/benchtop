@@ -1,35 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { KeyRound } from 'lucide-react'
 import { readErrorMessage } from '@/lib/utils'
-import type { AllowanceState } from '@/lib/ai/allowance'
 import { btnDanger, btnPrimary, btnSecondary, Card, Field, formatDate, inputCls, Notice } from '@/components/settings/ui'
 
 type AiSettings = {
-  usage: AllowanceState
-  includedUsd: number
+  availability: 'all' | 'reading' | 'none'
   ownKey: { provider: 'anthropic' | 'openai'; hint: string; model: string | null; updatedAt: string } | null
   canManageKey: boolean
   keyStorageReady: boolean
-  addon: {
-    configured: boolean
-    canBuy: boolean
-    subscribed: boolean
-    units: number
-    usdPerUnit: number
-    price: { month: number; year: number }
-    maxUnits: number
-  }
   billingExempt: boolean
 }
 
 const KEY = ['ai-settings']
 const PROVIDER_LABEL = { anthropic: 'Claude (Anthropic)', openai: 'OpenAI' } as const
-const usd = (n: number) => `$${n.toFixed(2)}`
 
 export function AiSettingsPanel() {
   const { data, isLoading, error } = useQuery<AiSettings>({
@@ -46,56 +33,35 @@ export function AiSettingsPanel() {
 
   return (
     <div className="space-y-6">
-      <UsageCard data={data} />
+      <StatusCard data={data} />
       <OwnKeyCard data={data} />
-      {!data.billingExempt && <AddonCard data={data} />}
     </div>
   )
 }
 
-function UsageCard({ data }: { data: AiSettings }) {
-  const { usage, ownKey } = data
-  // The month turns over at midnight UTC; show that date, not the day before in US time zones
-  const resets = new Date(usage.resetsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
-  const unlimited = usage.allowanceUsd == null
+function StatusCard({ data }: { data: AiSettings }) {
+  const { availability, ownKey } = data
   return (
     <Card
-      tour="settings-ai-usage"
-      title="AI this month"
-      description="Sous Chef, label and photo reading, lab intake and AI research all use AI. Your team’s plan includes some each month; it resets on the 1st."
+      tour="settings-ai-status"
+      title="AI features"
+      description="Sous Chef, label and photo reading, lab intake, formulation import and AI research use AI. With your team’s own Claude or OpenAI key, every one of them runs on your account with that provider, so you pay them directly for what you use and your Benchtop subscription stays low."
     >
-      {ownKey && (
+      {availability === 'all' ? (
         <Notice tone="success">
-          Your team’s own {PROVIDER_LABEL[ownKey.provider]} key is in use{ownKey.provider === 'openai' ? ' for Sous Chef' : ''}, so {ownKey.provider === 'openai' ? 'Sous Chef doesn’t count toward' : 'nothing counts toward'} the included AI below.
+          AI is on for every feature{ownKey ? `, using your team’s ${PROVIDER_LABEL[ownKey.provider]} key` : data.billingExempt ? ', using Benchtop’s key for this internal account' : ''}.
         </Notice>
-      )}
-      {unlimited ? (
-        <p className={`text-sm text-gray-700 ${ownKey ? 'mt-4' : ''}`}>This account has no AI limit. {usd(usage.spentUsd)} used so far this month.</p>
+      ) : availability === 'reading' ? (
+        <Notice tone="info">
+          Reading labels, photos and spec sheets works on Benchtop’s AI, up to a fair-use amount each month.{' '}
+          {data.canManageKey ? 'Add a key below' : 'An owner or admin on your team can add a key'} to turn on Sous Chef, product page reading,
+          lab intake sorting, formulation import and AI research, and to read without a monthly limit.
+        </Notice>
       ) : (
-        <div className={ownKey ? 'mt-4' : ''}>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-medium text-gray-900">{usage.percent}% used</span>
-            <span className="text-gray-500 tabular-nums">{usd(usage.spentUsd)} of {usd(usage.allowanceUsd!)}</span>
-          </div>
-          <div
-            className="mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={usage.percent}
-            aria-label="Included AI used this month"
-          >
-            <div
-              className={`h-full rounded-full ${usage.exhausted ? 'bg-red-500' : usage.percent >= 80 ? 'bg-amber-500' : 'bg-lcd-400'}`}
-              style={{ width: `${Math.max(usage.percent, usage.spentUsd > 0 ? 2 : 0)}%` }}
-            />
-          </div>
-          <p className="text-xs text-gray-500 mt-2">
-            {usage.exhausted
-              ? `Used up. AI features pause until ${resets}, unless you add your own key or more AI below.`
-              : `Resets ${resets}. Measured from what each AI request actually costs.`}
-          </p>
-        </div>
+        <Notice tone="info">
+          AI is off. Everything else in Benchtop works as usual.{' '}
+          {data.canManageKey ? 'Add a key below to turn it on.' : 'An owner or admin on your team can add a key to turn it on.'}
+        </Notice>
       )}
     </Card>
   )
@@ -112,7 +78,7 @@ function OwnKeyCard({ data }: { data: AiSettings }) {
       if (!r.ok) throw new Error(await readErrorMessage(r, 'Could not remove the key'))
     },
     onSuccess: () => {
-      toast.success('Key removed. AI now uses your included allowance.')
+      toast.success('Key removed.')
       queryClient.invalidateQueries({ queryKey: KEY })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -121,8 +87,8 @@ function OwnKeyCard({ data }: { data: AiSettings }) {
   return (
     <Card
       tour="settings-ai-key"
-      title="Use your own AI key"
-      description="Add your team’s own Claude or OpenAI API key and your team’s AI runs on your account with that provider, with no monthly limit here. You pay the provider directly for what you use."
+      title="Your team’s AI key"
+      description="Add your team’s own Claude or OpenAI API key. Your team’s AI runs on your account with that provider, and you pay them directly for what you use. Most providers let you set a monthly spending limit in their console."
     >
       {ownKey ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -139,7 +105,7 @@ function OwnKeyCard({ data }: { data: AiSettings }) {
               <button type="button" onClick={() => setEditing(true)} className={btnSecondary}
                 data-tip="Replace this key with another one">Replace</button>
               <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className={btnDanger}
-                data-tip="Stops using this key. AI goes back to your team’s included allowance.">Remove</button>
+                data-tip="Stops using this key. Only label and photo reading keeps working, on Benchtop’s AI.">Remove</button>
             </div>
           )}
         </div>
@@ -157,8 +123,7 @@ function OwnKeyCard({ data }: { data: AiSettings }) {
       )}
 
       <ul className="mt-4 text-xs text-gray-500 space-y-1 list-disc pl-4">
-        <li>A <strong>Claude</strong> key runs every AI feature.</li>
-        <li>An <strong>OpenAI</strong> key runs Sous Chef. Label and photo reading, lab intake and AI research still use Claude and your included allowance.</li>
+        <li>A <strong>Claude</strong> or an <strong>OpenAI</strong> key runs every AI feature. With OpenAI, you choose the model.</li>
         <li>The key is stored encrypted and is never shown again. Anyone on your team uses it through Benchtop; only owners and admins can change it.</li>
       </ul>
     </Card>
@@ -225,7 +190,7 @@ function KeyForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
           onChange={e => { setApiKey(e.target.value); setModels(null) }} className={`${inputCls} font-mono`} />
       </Field>
       {provider === 'openai' && models && (
-        <Field label="Model for Sous Chef" htmlFor="ai-model" hint="Models this key can use. The suggested one is picked for you.">
+        <Field label="Model" htmlFor="ai-model" hint="Models this key can use, for every AI feature. The suggested one is picked for you.">
           <select id="ai-model" value={model} onChange={e => setModel(e.target.value)} className={inputCls} required>
             {models.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
@@ -240,60 +205,5 @@ function KeyForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
         </button>
       </div>
     </form>
-  )
-}
-
-function AddonCard({ data }: { data: AiSettings }) {
-  const queryClient = useQueryClient()
-  const { addon } = data
-  const [units, setUnits] = useState(addon.units)
-
-  const save = useMutation({
-    mutationFn: async (n: number) => {
-      const r = await fetch('/api/billing/ai-addon', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ units: n }),
-      })
-      if (!r.ok) throw new Error(await readErrorMessage(r, 'Could not change the AI add-on'))
-    },
-    onSuccess: (_d, n) => {
-      toast.success(n === 0 ? 'AI add-on removed' : 'AI add-on updated')
-      queryClient.invalidateQueries({ queryKey: KEY })
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
-
-  const each = `$${addon.price.month}/month or $${addon.price.year}/year`
-  return (
-    <Card
-      tour="settings-ai-addon"
-      title="Need more AI?"
-      description={`Each AI add-on adds $${addon.usdPerUnit} of AI a month to your team’s included $${data.includedUsd}, for ${each} on your subscription.`}
-    >
-      {!addon.configured ? (
-        <p className="text-sm text-gray-500">The AI add-on isn’t available yet. You can add your own key above instead.</p>
-      ) : !addon.canBuy ? (
-        <p className="text-sm text-gray-500">
-          {addon.units > 0 ? `Your team has ${addon.units} AI add-on${addon.units === 1 ? '' : 's'}. ` : ''}Only the account owner can change this.
-        </p>
-      ) : !addon.subscribed ? (
-        <p className="text-sm text-gray-500">
-          Add-ons go on your subscription. <Link href="/settings/billing" className="text-blue-600 hover:underline">Subscribe</Link> first, or add your own key above.
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="AI add-ons" htmlFor="ai-units">
-            <select id="ai-units" value={units} onChange={e => setUnits(Number(e.target.value))} className={`${inputCls} w-40`}>
-              {Array.from({ length: addon.maxUnits + 1 }, (_, n) => (
-                <option key={n} value={n}>{n === 0 ? 'None' : `${n} (+$${n * addon.usdPerUnit}/month of AI)`}</option>
-              ))}
-            </select>
-          </Field>
-          <button type="button" onClick={() => save.mutate(units)} disabled={units === addon.units || save.isPending} className={btnPrimary}
-            data-tip="Changes your subscription now. Stripe prorates the difference on your next invoice.">
-            {save.isPending ? 'Updating…' : 'Update subscription'}
-          </button>
-        </div>
-      )}
-    </Card>
   )
 }

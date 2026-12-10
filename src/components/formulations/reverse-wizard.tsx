@@ -1262,7 +1262,7 @@ export function ReverseWizard({
       })
       const data = await r.json()
       if (!r.ok) {
-        // A plain message from the server (e.g. the monthly AI allowance is used up) is shown as is
+        // A plain message from the server (e.g. the team hasn't added its AI key) is shown as is
         throw new Error(typeof data.error === 'string' ? data.error : `${r.status} — ${JSON.stringify(data.error ?? data)}`)
       }
       setResearchResult(data)

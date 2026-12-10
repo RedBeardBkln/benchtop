@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireApi } from '@/lib/auth/context'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
+import { AiTruncatedError, aiText, extractJson } from '@/lib/ai-json'
 import { z } from 'zod'
 import { getOwnedFormulation, notFoundResponse } from '@/lib/tenancy'
 import { and, eq, isNull } from 'drizzle-orm'
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
 
-  const grant = await getClaude(ctx, 'formulation_research')
+  const grant = await getAi(ctx, 'formulation_research')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
@@ -88,23 +89,17 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   ).map(i => ({ id: i.id, name: i.name, path: categoryPath(i) }))
 
   try {
-    const message = await ai.client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 8192,
-      messages: [{ role: 'user', content: buildPrompt(parsed.data, onHand) }],
-    })
-    await ai.record(message.model, message.usage)
-
-    if (message.stop_reason === 'max_tokens') {
+    let raw: string
+    try {
+      raw = await aiText({ ai, maxTokens: 8192, effort: 'medium', content: buildPrompt(parsed.data, onHand) })
+    } catch (err) {
+      if (!(err instanceof AiTruncatedError)) throw err
       console.error('[ai-research] Response truncated at max_tokens')
       return NextResponse.json({ error: 'AI response was too long and got cut off. Try with fewer ingredients.' }, { status: 500 })
     }
 
-    const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-    // Extract the outermost JSON object: find first { and last }
-    const start = raw.indexOf('{')
-    const end   = raw.lastIndexOf('}')
-    const json  = start !== -1 && end > start ? raw.slice(start, end + 1) : raw.trim()
+    // The outermost JSON object
+    const json = extractJson(raw)
     let result: unknown
     try {
       result = JSON.parse(json)
@@ -112,7 +107,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       const snippet = raw.slice(0, 300)
       console.error('[ai-research] JSON parse failed. Raw snippet:', snippet)
       return NextResponse.json(
-        { error: `Claude returned non-JSON output. First 300 chars: ${snippet}` },
+        { error: `The AI returned non-JSON output. First 300 chars: ${snippet}` },
         { status: 500 }
       )
     }

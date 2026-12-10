@@ -29,8 +29,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
   const input = parsed.data
 
-  // Before anything is saved, so a refused request (out of included AI, no key) leaves nothing behind
-  const grant = await getAi(ctx, 'sous_chef', { openai: true })
+  // Before anything is saved, so a refused request (no AI key) leaves nothing behind
+  const grant = await getAi(ctx, 'sous_chef')
   if (!grant.ok) return grant.res
   const ai = grant.ai
 

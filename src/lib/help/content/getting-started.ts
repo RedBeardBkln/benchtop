@@ -36,18 +36,28 @@ export const gettingStarted: HelpSection = {
     },
     {
       slug: 'getting-access',
-      title: 'Getting access: invitations and creating your login',
-      summary: 'Benchtop is invitation only. Here is how to use the link you were sent.',
+      title: 'Getting access: signing up or joining a team',
+      summary: 'Start a new company account yourself, or join your team’s account with the invitation link you were sent.',
       blocks: [
         {
           type: 'p',
-          text: 'You cannot sign up on your own. Every login starts with a personal **invitation link**. If you are joining an existing team, the team’s owner or an admin creates the link. If you are starting a brand-new company account, the Benchtop team creates it.',
+          text: 'There are two ways in. To start a **new company account**, sign up on your own: it comes with a free trial and your own private workspace. To join **your company’s existing account**, don’t sign up; ask its owner or an admin for an **invitation link**, so you land in the same workspace as your team.',
         },
+        { type: 'h', text: 'Signing up for a new account' },
+        {
+          type: 'steps',
+          items: [
+            'Click `Start free trial` on the Benchtop website, or go to the [sign-up page](/signup).',
+            'Sign up with Google, or type your **Full name**, **Email**, an optional **Company** (it becomes your account’s name) and a **Password** of at least 8 characters.',
+            'Agree to the Terms of Service and Privacy Policy and create the account. With email, open the confirmation link we send you to finish.',
+            'You land on **Projects**, where a **Start here** checklist walks you through the first steps. Your free trial starts that day; no card is needed.',
+          ],
+        },
+        { type: 'h', text: 'Joining a team with an invitation link' },
         {
           type: 'note',
           text: 'Benchtop does not email invitation links itself. The person who invited you copies the link and sends it to you by email, chat or text. If you can’t find it, ask them to send it again.',
         },
-        { type: 'h', text: 'Creating your login' },
         {
           type: 'steps',
           items: [
@@ -56,7 +66,7 @@ export const gettingStarted: HelpSection = {
             'Type your **Full name**. If you are creating a new company account, you can also type a **Company (optional)**. That becomes your account’s name (if you leave it blank, your name is used).',
             'Choose a **Password** of at least 8 characters, and type it again in **Confirm password**.',
             'Tick **I agree to the Terms of Service and Privacy Policy**. You can open either document first; they open in a new tab.',
-            'Click `Create account`. You are signed in straight away. Team members land on **Projects**. New company accounts land on **Settings → Billing**, where you can see your free trial or free period.',
+            'Click `Create account`. You are signed in straight away and land on **Projects**.',
           ],
         },
         { type: 'h', text: 'Things that can go wrong' },
@@ -66,13 +76,13 @@ export const gettingStarted: HelpSection = {
             { term: '“This invitation has expired”', text: 'Invitation links only last a limited time (7 days for team invitations). Ask for a new one.' },
             { term: '“This invitation has already been used”', text: 'Links work once. If you already created your login, just [sign in](/login).' },
             { term: '“This invitation has been withdrawn”', text: 'The person who invited you canceled it. Ask them for a new one.' },
-            { term: '“An account with this email already exists”', text: 'This email already has a Benchtop login. Each email can belong to only one account, so sign in instead, or ask to be invited with a different email.' },
+            { term: '“An account with this email already exists”', text: 'This email already has a Benchtop login. Each email can belong to only one account, so sign in instead, or use a different email.' },
             { term: '“This team has reached its user limit”', text: 'The team’s plan allows a set number of people and it is full. Contact the person who invited you.' },
           ],
         },
         {
           type: 'note',
-          text: 'Your free trial or free period starts on the day you create your login, not the day the invitation was sent.',
+          text: 'A free trial or free period starts on the day you create your login, not the day an invitation was sent.',
         },
       ],
     },
@@ -230,7 +240,7 @@ export const gettingStarted: HelpSection = {
     },
     {
       q: 'How do I sign up for Benchtop?',
-      a: 'You can’t sign up on your own; Benchtop is invitation only. To join your company’s existing account, ask its owner or an admin for an invitation link. To start a new company account, contact the Benchtop team.',
+      a: 'To start a new company account, click `Start free trial` on the website or go to the [sign-up page](/signup). To join your company’s existing account instead, ask its owner or an admin for an invitation link. See [Getting access](#getting-access).',
     },
     {
       q: 'I never got an invitation email. Where is it?',
@@ -250,7 +260,7 @@ export const gettingStarted: HelpSection = {
     },
     {
       q: 'What does “No account found” mean?',
-      a: 'You are signed in, but your login isn’t connected to any Benchtop account. This usually means you were removed from the team or the account was deleted. You’ll need a new invitation from your team’s owner or an admin.',
+      a: 'You are signed in, but your login isn’t connected to any Benchtop account. This usually means you were removed from the team or the account was deleted. To get back into your team’s account, ask its owner or an admin for a new invitation.',
     },
     {
       q: 'Does Benchtop work offline?',

@@ -6,7 +6,7 @@ import { AdminNotConfiguredError } from '@/lib/supabase/admin'
 import { isOwnStagedPath, readStaged, removeStaged, stagedFileName } from '@/lib/staged-upload'
 import { MAX_SHEET_TEXT, SpreadsheetError, spreadsheetToText } from '@/lib/spreadsheet-text'
 import { buildDrafts, extractFormulations } from '@/lib/formulation-import-server'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
 
 // Reading a large workbook can take a minute or two
 export const maxDuration = 300
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const fileName = stagedFileName(stagedPath)
 
   // Before reading the upload, which deletes it
-  const grant = await getClaude(ctx, 'formulation_import')
+  const grant = await getAi(ctx, 'formulation_import')
   if (!grant.ok) return grant.res
 
   let file: Awaited<ReturnType<typeof readStaged>>

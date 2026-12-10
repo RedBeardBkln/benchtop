@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromAnthropicUsage, usageCostMicros } from './pricing'
-import { allowanceState, monthlyAllowanceUsd, monthStart, nextMonthStart } from './allowance'
+import { aiAvailability, monthStart, nextMonthStart, PLATFORM_READING_FEATURES } from './access'
 import { decryptApiKey, encryptApiKey, keyHint } from './key-crypto'
 
 describe('pricing', () => {
@@ -17,18 +17,17 @@ describe('pricing', () => {
   })
 })
 
-describe('allowance', () => {
-  it('adds add-on units and has no limit for exempt accounts', () => {
-    expect(monthlyAllowanceUsd({ billingExempt: false, addonUnits: 0 })).toBe(5)
-    expect(monthlyAllowanceUsd({ billingExempt: false, addonUnits: 2 })).toBe(25)
-    expect(monthlyAllowanceUsd({ billingExempt: false, addonUnits: 99 })).toBe(105)
-    expect(monthlyAllowanceUsd({ billingExempt: true, addonUnits: 0 })).toBeNull()
+describe('availability', () => {
+  it('runs everything on either key, and only reading on the platform key without one', () => {
+    expect(aiAvailability({ keyProvider: 'anthropic', billingExempt: false, platformKey: false })).toBe('all')
+    expect(aiAvailability({ keyProvider: 'openai', billingExempt: false, platformKey: false })).toBe('all')
+    expect(aiAvailability({ keyProvider: null, billingExempt: false, platformKey: true })).toBe('reading')
+    expect(aiAvailability({ keyProvider: null, billingExempt: false, platformKey: false })).toBe('none')
+    expect(aiAvailability({ keyProvider: null, billingExempt: true, platformKey: true })).toBe('all')
+    expect(aiAvailability({ keyProvider: null, billingExempt: true, platformKey: false })).toBe('none')
   })
-  it('reports percent used and exhaustion', () => {
-    const now = new Date('2026-11-13T12:00:00Z')
-    expect(allowanceState(2_500_000, 5, now)).toMatchObject({ spentUsd: 2.5, percent: 50, exhausted: false, resetsAt: '2026-12-01T00:00:00.000Z' })
-    expect(allowanceState(5_000_000, 5, now).exhausted).toBe(true)
-    expect(allowanceState(9_000_000, null, now)).toMatchObject({ percent: 0, exhausted: false })
+  it('lets the platform key read labels, photos and spec sheets only', () => {
+    expect([...PLATFORM_READING_FEATURES].sort()).toEqual(['doc_nutrients', 'ingredient_photos', 'intake_label', 'label_parse'])
   })
   it('finds month bounds in UTC', () => {
     expect(monthStart(new Date('2026-12-31T23:59:00Z')).toISOString()).toBe('2026-12-01T00:00:00.000Z')
@@ -47,4 +46,13 @@ describe('key crypto', () => {
     expect(() => decryptApiKey(encryptApiKey('sk-1', secret), 'another-long-secret-value')).toThrow()
   })
   it('hints the last four characters', () => expect(keyHint(' sk-abcd1234 ')).toBe('1234'))
+})
+
+describe('extractJson', () => {
+  it('pulls the JSON out of fences and prose', async () => {
+    const { extractJson } = await import('@/lib/ai-json')
+    expect(extractJson('```json\n{"a":1}\n```')).toBe('{"a":1}')
+    expect(extractJson('Here you go: {"a":{"b":2}} thanks')).toBe('{"a":{"b":2}}')
+    expect(extractJson('Result: [{"x":1}]', 'array')).toBe('[{"x":1}]')
+  })
 })

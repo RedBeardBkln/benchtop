@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Check, KeyRound, PlusCircle, Sparkles } from 'lucide-react'
-import { InviteCta, PageIntro, SiteLayout, siteBtnPrimary, siteBtnSecondary } from '@/components/site/site-layout'
+import { Check, KeyRound, Sparkles } from 'lucide-react'
+import { SignupCta, PageIntro, SiteLayout, siteBtnPrimary, siteBtnSecondary } from '@/components/site/site-layout'
 import { FaqList } from '@/components/site/faq-list'
 import { AI_PLAN, FAQ_GROUPS, PLAN_INCLUDES, PRICING } from '@/lib/site-content'
 import { JsonLd } from '@/components/site/json-ld'
@@ -55,11 +55,11 @@ export default function PricingPage() {
             </ul>
           </div>
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">How the beta works</h2>
+            <h2 className="text-xl font-semibold text-gray-900">How the trial works</h2>
             <ol className="mt-4 space-y-3 text-gray-700">
-              <li><span className="font-mono text-tang-700 mr-2">01</span>Request an invite and tell us about your work.</li>
-              <li><span className="font-mono text-tang-700 mr-2">02</span>We email you a personal invitation link.</li>
-              <li><span className="font-mono text-tang-700 mr-2">03</span>Create your login. Your {PRICING.trialDays}-day free trial starts that day.</li>
+              <li><span className="font-mono text-tang-700 mr-2">01</span>Sign up with your email or Google account. No card needed.</li>
+              <li><span className="font-mono text-tang-700 mr-2">02</span>Your {PRICING.trialDays}-day free trial starts that day, with every feature.</li>
+              <li><span className="font-mono text-tang-700 mr-2">03</span>Invite your team and turn on AI with your own key, if you want it.</li>
               <li><span className="font-mono text-tang-700 mr-2">04</span>Subscribe any time before it ends. You aren’t charged until the trial is over.</li>
             </ol>
           </div>
@@ -79,15 +79,15 @@ export default function PricingPage() {
         <Link href="/faq" className="mt-4 inline-block text-blue-600 font-medium">All questions</Link>
       </section>
 
-      <InviteCta
+      <SignupCta
         title="Start with a free trial"
-        text={`Request an invite. When you join, you get ${PRICING.trialDays} days with every feature before you decide.`}
+        text={`Sign up in a minute and get ${PRICING.trialDays} days with every feature before you decide. No card needed.`}
       />
     </SiteLayout>
   )
 }
 
-const AI_ICONS = { included: Sparkles, own: KeyRound, addon: PlusCircle } as const
+const AI_ICONS = { off: Sparkles, claude: KeyRound, openai: KeyRound } as const
 
 function AiPlanSection() {
   return (
@@ -97,7 +97,7 @@ function AiPlanSection() {
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {AI_PLAN.options.map(o => {
           const Icon = AI_ICONS[o.key as keyof typeof AI_ICONS]
-          const own = o.key === 'own'
+          const own = o.key === 'off'
           return (
             <div key={o.key} className={`rounded-xl border-[1.5px] p-5 ${own ? 'lcd-panel border-ink-900 text-ink-900' : 'border-gray-200 bg-gray-50 text-gray-900'}`}>
               <Icon size={20} className={own ? 'text-ink-900' : 'text-lcd-600'} />
@@ -134,7 +134,7 @@ function PlanCard({
         <span className={highlight ? 'text-ink-700' : 'text-gray-500'}>{per}</span>
       </div>
       <p className={`mt-2 text-sm ${highlight ? 'text-ink-800' : 'text-gray-600'}`}>Includes the account owner. {seat}.</p>
-      <Link href="/request-invite" className={`mt-6 w-full ${highlight ? siteBtnPrimary : siteBtnSecondary}`}>Request an invite</Link>
+      <Link href="/signup" className={`mt-6 w-full ${highlight ? siteBtnPrimary : siteBtnSecondary}`}>Start free trial</Link>
     </div>
   )
 }

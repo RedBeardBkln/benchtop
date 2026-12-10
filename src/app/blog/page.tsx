@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { ArticleCard } from '@/components/site/article-page'
 import { allArticles } from '@/lib/articles'
 import { pageMetadata } from '@/lib/seo'
@@ -24,7 +24,7 @@ export default function BlogPage() {
           {allArticles().map(a => <li key={a.path}><ArticleCard article={a} /></li>)}
         </ul>
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

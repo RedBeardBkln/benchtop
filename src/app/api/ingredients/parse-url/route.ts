@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { canonicalNutrientName } from '@/lib/nutrient-names'
 import { requireApi } from '@/lib/auth/context'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
+import { aiText, extractJson } from '@/lib/ai-json'
 import { z } from 'zod'
 import { safeFetch, readTextCapped, UnsafeUrlError } from '@/lib/safe-fetch'
 import { VITAMIN_UNIT_RULES } from '@/lib/vitamin-units-prompt'
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   const { url, ingredientName } = parsed.data
 
-  const grant = await getClaude(auth.ctx, 'ingredient_url')
+  const grant = await getAi(auth.ctx, 'ingredient_url')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
@@ -67,12 +68,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const completion = await ai.client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
-    system: 'You are a nutrition data extraction assistant. Extract nutrition facts from web page text and return strict JSON. No markdown, no prose — only the JSON object.',
-    messages: [{
-      role: 'user',
+  let answer: string
+  try {
+    answer = await aiText({
+      ai,
+      maxTokens: 1024,
+      system: 'You are a nutrition data extraction assistant. Extract nutrition facts from web page text and return strict JSON. No markdown, no prose — only the JSON object.',
       content: `Extract the nutrition facts for "${ingredientName}" from the page text below.
 Convert all values to per-100g basis (use serving size if provided).
 Return ONLY this JSON structure:
@@ -89,22 +90,18 @@ If no nutrition data is found return: {"nutrients": [], "error": "No nutrition d
 
 Page text:
 ${pageText}`,
-    }],
-  })
-  await ai.record(completion.model, completion.usage)
-
-  const content = completion.content[0]
-  if (content.type !== 'text') {
+    })
+  } catch (err) {
+    console.error('[parse-url]', err)
     return NextResponse.json({ error: 'AI response error' }, { status: 500 })
   }
 
-  const jsonMatch = content.text.match(/\{[\s\S]*\}/)
-  if (!jsonMatch) {
+  if (!/\{[\s\S]*\}/.test(answer)) {
     return NextResponse.json({ error: 'Could not parse AI response' }, { status: 500 })
   }
 
   try {
-    const result = JSON.parse(jsonMatch[0]) as { nutrients: unknown[]; error?: string }
+    const result = JSON.parse(extractJson(answer)) as { nutrients: unknown[]; error?: string }
     if (result.error || !result.nutrients?.length) {
       return NextResponse.json({ error: result.error ?? 'No nutrition data found on this page' }, { status: 422 })
     }

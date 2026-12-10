@@ -47,7 +47,8 @@ export default function PrivacyPage() {
           <li><strong>Billing:</strong> handled by Stripe. We store a Stripe customer ID and your subscription status, plan and renewal date. Your card number never reaches Benchtop.</li>
           <li><strong>Technical data:</strong> session cookies needed to keep you signed in, and server logs. We do not use advertising cookies or third-party analytics.</li>
           <li><strong>Data export records:</strong> each time someone downloads a copy of an account&apos;s data (Settings &rarr; Privacy &amp; Terms &rarr; Download my data), we record who did it, when, which parts of the data and which file formats they chose, how large the download was, and whether it completed. The record does not contain the exported data itself.</li>
-          <li><strong>Beta invitation requests:</strong> if you request an invitation on our website, the name and email you give us and anything else you choose to add (company, role, type of business, team size, how you heard about us and what you would use Benchtop for), plus a one-way hash of your IP address and your browser type, used only to prevent spam. We do not store the IP address itself.</li>
+          <li><strong>Sign-up spam checks:</strong> when you sign up, the form runs a Cloudflare Turnstile check to tell people from automated scripts. Cloudflare sees your IP address and browser details for that check; we receive only whether it passed.</li>
+          <li><strong>Earlier invitation requests:</strong> if you requested an invitation on our website before sign-up opened, the name and email you give us and anything else you choose to add (company, role, type of business, team size, how you heard about us and what you would use Benchtop for), plus a one-way hash of your IP address and your browser type, used only to prevent spam. We do not store the IP address itself.</li>
         </ul>
       </section>
 
@@ -57,8 +58,8 @@ export default function PrivacyPage() {
           To provide and secure the service, authenticate you, process your subscription, let you export or delete your
           data, and communicate with you about your account. We keep data export records so that downloads of an
           account&apos;s data can be reviewed if a question arises about whether, when or by whom data was taken out of the
-          account; Benchtop staff look at them only to investigate such a concern or to support you. Information from your Google Calendar is used only to show you your own meetings in the time log and help you log time for them. Benchtop&apos;s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements: it is not used for advertising, not sold, not used to train AI models, and not read by people except with your permission, for security, or as the law requires. Invitation requests are used only to review the request
-          and contact you about the beta. We never sell personal data or workspace data, including
+          account; Benchtop staff look at them only to investigate such a concern or to support you. Information from your Google Calendar is used only to show you your own meetings in the time log and help you log time for them. Benchtop&apos;s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements: it is not used for advertising, not sold, not used to train AI models, and not read by people except with your permission, for security, or as the law requires. Earlier invitation requests are used only to answer the
+          request. We never sell personal data or workspace data, including
           your clients&apos; data (see &quot;Our commitment&quot; above). TODO: confirm with the
           operator and the AI provider&apos;s terms what is stated here about use of content for model training.
         </p>
@@ -81,12 +82,13 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong> &ndash; database hosting, authentication and file storage for uploaded documents, and for data export files during the short time it takes to download them.</li>
           <li><strong>Stripe</strong> &ndash; payment processing and subscription management.</li>
-          <li><strong>Anthropic</strong> &ndash; AI processing when you use features such as Sous Chef, label and photo parsing, document parsing and formulation research. The content you submit to those features (for example an image or PDF, ingredient and nutrition text, or a question and the workspace data it needs) is sent to Anthropic to produce the result. We record how much AI each account uses (the feature, model and amount, not the content) to apply its monthly AI allowance.</li>
-          <li><strong>Your own AI provider, if you add a key</strong> &ndash; an owner or admin may add the account&apos;s own Anthropic or OpenAI API key in Settings &rarr; AI. The key is stored encrypted. While it is set, the content of the AI features it runs is sent to that provider under your account with them and their terms, instead of under ours. With an OpenAI key, that is Sous Chef.</li>
+          <li><strong>Anthropic (our AI provider)</strong> &ndash; when an account has not added its own AI key, the images and documents submitted for label, photo and spec sheet reading are sent to Anthropic to read them, under our agreement with Anthropic. They are used to produce the result, not to train models.</li>
+          <li><strong>Your own AI provider, if you add a key</strong> &ndash; once an owner or admin adds the account&apos;s own Anthropic or OpenAI API key in Settings &rarr; AI, every AI feature (such as Sous Chef, label and photo parsing, document parsing and formulation research) runs on it. The key is stored encrypted. The content you submit to those features (for example an image or PDF, ingredient and nutrition text, or a question and the workspace data it needs) is sent to that provider under your account with them and their terms. We record how much AI each account uses (the feature, model and amount, not the content) to understand how the features are used and to help with support questions.</li>
           <li><strong>USDA FoodData Central</strong> &ndash; nutrient lookups. Search terms and food IDs you request are sent to the USDA service.</li>
           <li><strong>Brave Search</strong> &ndash; web lookups. Search queries you submit are sent to Brave.</li>
           <li><strong>Vercel</strong> &ndash; hosting for the app and our website.</li>
-          <li><strong>Resend</strong> &ndash; delivery of account emails, such as password resets.</li>
+          <li><strong>Resend</strong> &ndash; delivery of account emails, such as sign-up confirmations and password resets.</li>
+          <li><strong>Cloudflare</strong> &ndash; the Turnstile spam check on the sign-up form.</li>
           <li><strong>Google</strong> &ndash; sign-in with Google, if you use it, and reading your calendar events, if you connect Google Calendar. Google processes this under its own privacy policy.</li>
         </ul>
       </section>
@@ -105,8 +107,8 @@ export default function PrivacyPage() {
       <section>
         <h2>7. Retention</h2>
         <p>
-          We keep your data while your account exists. We keep invitation requests while the beta runs, and delete one
-          sooner if you ask us to at {LEGAL_CONTACT_EMAIL}. A data export file is kept only until it has been downloaded,
+          We keep your data while your account exists. We keep earlier invitation requests until we have answered them,
+          and delete one sooner if you ask us to at {LEGAL_CONTACT_EMAIL}. A data export file is kept only until it has been downloaded,
           and for no more than about an hour; data export records are kept while the account exists. When you delete your
           account, its workspace data, documents, export records, calendar connections, profile and login are deleted. A calendar connection is also deleted when you disconnect it or are removed from a team. Records that payment processors or the law require them to keep (for example
           invoices held by Stripe) are retained by those parties under their own policies. Backups may retain deleted data

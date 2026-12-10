@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireApi } from '@/lib/auth/context'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
+import { aiText, extractJson, type AiPart } from '@/lib/ai-json'
 import { getOwnedFormulation, notFoundResponse } from '@/lib/tenancy'
 import { VITAMIN_UNIT_RULES } from '@/lib/vitamin-units-prompt'
 
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       return NextResponse.json({ error: `${file.name} must be under 12 MB` }, { status: 400 })
   }
 
-  const grant = await getClaude(ctx, 'label_parse')
+  const grant = await getAi(ctx, 'label_parse')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
@@ -77,32 +78,14 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     : mime === 'image/gif'  ? 'image/gif'
     : 'image/jpeg'
 
-  const imageBlocks = await Promise.all(files.map(async file => {
+  const imageBlocks = await Promise.all(files.map(async (file): Promise<AiPart> => {
     const buffer = Buffer.from(await file.arrayBuffer())
-    return {
-      type: 'image' as const,
-      source: { type: 'base64' as const, media_type: toMediaType(file.type), data: buffer.toString('base64') },
-    }
+    return { type: 'image', mediaType: toMediaType(file.type), base64: buffer.toString('base64') }
   }))
 
   try {
-    const message = await ai.client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
-      messages: [{
-        role: 'user',
-        content: [
-          ...imageBlocks,
-          { type: 'text', text: buildPrompt(files.length) },
-        ],
-      }],
-    })
-    await ai.record(message.model, message.usage)
-
-    const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-    // Strip any accidental markdown fencing
-    const json = raw.replace(/^```[a-z]*\n?/m, '').replace(/\n?```\s*$/m, '').trim()
-    return NextResponse.json(JSON.parse(json))
+    const raw = await aiText({ ai, maxTokens: 4096, content: [...imageBlocks, { type: 'text', text: buildPrompt(files.length) }] })
+    return NextResponse.json(JSON.parse(extractJson(raw)))
   } catch (err) {
     console.error('[parse-label]', err)
     return NextResponse.json({ error: 'AI parsing failed', detail: String(err) }, { status: 500 })

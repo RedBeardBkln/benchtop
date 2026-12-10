@@ -4,19 +4,20 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { METHOD_HEADER, PATH_HEADER } from '@/lib/activity'
 
 // Routes that never need a session and must not be redirected/401'd: the public site's inner pages
-// and its invite-request API, the public invite page, legal pages, the invite-redemption API, the
+// and its invite-request API, the sign-up page and its API, the public invite page, legal pages, the invite-redemption API, the
 // Stripe webhook (which authenticates by signature), the invoicing connection (which
 // authenticates by key, see lib/invoicing-connection-server.ts), and client data package links (which
 // authenticate by their token, see lib/client-packages-server.ts).
 const SITE_PAGES = [
-  '/features', '/pricing', '/faq', '/trust', '/request-invite', '/robots.txt', '/sitemap.xml',
+  '/features', '/pricing', '/faq', '/trust', '/signup', '/robots.txt', '/sitemap.xml',
   // Guides, the blog and its RSS feed, the free calculators and comparison pages
   '/guides', '/blog', '/tools', '/compare',
 ]
 
 function isOpenRoute(pathname: string): boolean {
   const is = (base: string) => pathname === base || pathname.startsWith(base + '/')
-  return SITE_PAGES.some(is) || is('/api/invite-requests')
+  // Only the sign-up form's own call: /api/signup/account needs the session
+  return SITE_PAGES.some(is) || is('/api/invite-requests') || pathname === '/api/signup'
     // Client data packages: the link page, its download and its view log, opened by the firm's client
     || is('/package') || is('/api/package')
     || is('/invite') || is('/legal') || is('/api/invitations/redeem') || is('/api/stripe/webhook') || is('/api/connect')

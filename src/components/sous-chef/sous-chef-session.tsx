@@ -22,8 +22,8 @@ export type ChatMessage = {
   /** Still streaming in */
   pending?: boolean
   error?: string
-  /** The error was the team running out of included AI, so point to Settings › AI */
-  aiLimit?: boolean
+  /** The team needs to add its own AI key, so point to Settings › AI */
+  aiSetup?: boolean
   /** Formulation changes this reply proposed, for the person to approve or decline */
   proposals?: ProposalView[]
   /** Documents this reply made, to download */
@@ -122,8 +122,8 @@ export function useSousChef() {
 }
 
 // The open conversation and panel are remembered for the browser tab, so a reload brings them back
-// Matches AI_LIMIT_CODE in lib/ai/access.ts (server-only)
-const AI_LIMIT_CODE = 'ai_limit_reached'
+// Matches AI_KEY_REQUIRED_CODE in lib/ai/access.ts (server-only)
+const AI_KEY_REQUIRED_CODE = 'ai_key_required'
 const STORAGE_KEY = 'sous-chef-session'
 
 export function SousChefProvider({ children }: { children: React.ReactNode }) {
@@ -208,12 +208,12 @@ export function SousChefProvider({ children }: { children: React.ReactNode }) {
         }),
       })
       if (!r.ok || !r.body) {
-        // Show the server's own words (e.g. the team is out of included AI), not a generic failure
+        // Show the server's own words (e.g. the team hasn't added its AI key), not a generic failure
         const text = await r.text().catch(() => '')
         let data: { error?: unknown; code?: unknown } | null = null
         try { data = JSON.parse(text) } catch {}
         const error = typeof data?.error === 'string' ? data.error : `Sous Chef could not answer (${r.status})`
-        patchLast(m => ({ ...m, pending: false, error, aiLimit: data?.code === AI_LIMIT_CODE }))
+        patchLast(m => ({ ...m, pending: false, error, aiSetup: data?.code === AI_KEY_REQUIRED_CODE }))
         return
       }
 

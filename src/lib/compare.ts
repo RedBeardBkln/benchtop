@@ -49,8 +49,8 @@ export const COMPARISONS: Comparison[] = [
       { feature: 'Process steps and yield', benchtop: 'Moisture and production losses per step, carried into nutrition and cost', them: 'Not listed on its features page' },
       { feature: 'Costing', benchtop: 'Per batch, kilo, serving and package, with stock that updates with production', them: 'Costing with packaging and labor; inventory sold separately' },
       { feature: 'Clients and billable time', benchtop: 'Client records, project permissions, time tracking and client data packages', them: 'Not listed on its features page' },
-      { feature: 'AI assistant', benchtop: 'Sous Chef, a food science assistant beside the recipe', them: 'AI matching of recipe lines to ingredients' },
-      { feature: 'Availability', benchtop: 'Invitation-only beta', them: 'Open sign-up' },
+      { feature: 'AI assistant', benchtop: 'Sous Chef, a food science assistant beside the recipe, on your own Claude or OpenAI key', them: 'AI matching of recipe lines to ingredients' },
+      { feature: 'Availability', benchtop: `Open sign-up, ${PRICING.trialDays}-day free trial`, them: 'Open sign-up' },
     ],
     chooseThem: [
       'You need Supplement Facts panels or Canadian labels.',

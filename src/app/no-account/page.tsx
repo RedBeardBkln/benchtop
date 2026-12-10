@@ -2,9 +2,11 @@ import { redirect } from 'next/navigation'
 import { Logo } from '@/components/logo'
 import { getContext } from '@/lib/auth/context'
 import { SignOutButton } from '@/components/settings/sign-out-button'
+import { CreateOwnAccountButton } from '@/components/create-own-account-button'
+import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
-// Landing page for a signed-in user who has no account (e.g. they signed up without an invitation,
-// or their account was removed). They get no data and no way in other than an invitation.
+// Landing page for a signed-in user who has no account (e.g. they were removed from a team, or
+// creating their account failed when they confirmed their email). They can start their own.
 export default async function NoAccountPage() {
   const result = await getContext()
   if (!result.ok && result.reason === 'unauthenticated') redirect('/login')
@@ -18,11 +20,13 @@ export default async function NoAccountPage() {
         <Logo variant="wordmark" height={13} className="text-gray-600" />
         <h1 className="text-2xl font-semibold text-gray-900">No account found</h1>
         <p className="text-sm text-gray-600">
-          You are signed in, but this login is not linked to a Benchtop account. Access is by invitation only. If you
-          were invited, open the invitation link you were sent. Otherwise, please contact the person who manages
-          Benchtop access.
+          You are signed in, but this login is not linked to a Benchtop account. If you expected to be on a teammate’s account,
+          ask them to check your access. Or create your own account, with a {PAID_TRIAL_DAYS}-day free trial.
         </p>
-        <SignOutButton />
+        <div className="flex flex-wrap items-start gap-3">
+          <CreateOwnAccountButton />
+          <SignOutButton />
+        </div>
       </div>
     </div>
   )

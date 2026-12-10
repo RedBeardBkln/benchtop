@@ -39,7 +39,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Outside users / required environment
 
-Benchtop supports invitation-only outside users: people outside the original staff workspace get a
+Anyone can sign up at `/signup` (or be invited): people outside the original staff workspace get a
 private **account**, pay a Stripe subscription and get every feature, with no visibility into any
 other account's data (projects, formulations, ingredients and inventory, suppliers, equipment,
 documents). Existing data belongs to one billing-exempt **legacy account** shared by current staff.
@@ -51,8 +51,14 @@ documents). Existing data belongs to one billing-exempt **legacy account** share
   and server page resolves the caller's account (`src/lib/auth/context.ts`) and scopes every query;
   ids arriving in bodies/params are verified as owned (`src/lib/tenancy.ts`). Missing/foreign ids
   return 404.
+- **Self-serve sign-up.** `/signup` (Turnstile-checked) makes an unconfirmed Supabase login carrying
+  the form's details and emails a confirmation link through Resend. The account (owner, `paid` plan,
+  30-day trial) is created only when that link is opened (`/auth/confirm`), or straight away for a
+  new Google login (`/auth/callback`), which then accepts the Terms on `/accept-terms`. See
+  `src/lib/signup-server.ts`.
 - **Deny by default.** A signed-in Supabase user with no `account_members` row gets 403 from every
-  API and is redirected to `/no-account`. Public Supabase signups therefore cannot reach any data.
+  API and is redirected to `/no-account`, which offers to create their own account (confirmed
+  addresses only).
 - **Access rule.** Billing-exempt account, or subscription status `active`, `trialing` or `past_due`.
   Anything else: pages redirect to `/settings/billing?reason=subscription_required`, data APIs
   return `402 {code: "subscription_required"}`. Settings, billing APIs and legal pages stay reachable.
@@ -87,7 +93,9 @@ See `.env.example` for the full template. Real values go in `.env.local` (git-ig
 | `PLATFORM_ADMIN_EMAILS` | Who may create invitations (applied by `pnpm db:bootstrap --apply`) | Warning; no admins are created |
 | `RESEND_API_KEY` | Emailing platform admins about each new bug report / feature request (sender `noreply@benchtop.solutions`) | Email skipped and logged; the submission still saves |
 | `FEEDBACK_NOTIFY_EMAILS` | Who gets those emails (comma-separated) | Falls back to `PLATFORM_ADMIN_EMAILS` |
-| `INVITE_REQUEST_NOTIFY_EMAILS` | Who is emailed about each beta invitation request, with an Approve link (comma-separated) | Defaults to `hello@benchtop.solutions` |
+| `INVITE_REQUEST_NOTIFY_EMAILS` | Who is emailed about each invitation request from the old request form, with an Approve link (comma-separated) | Defaults to `hello@benchtop.solutions` |
+| `SIGNUP_NOTIFY_EMAILS` | Who is emailed about each new self-serve sign-up (comma-separated) | Falls back to `INVITE_REQUEST_NOTIFY_EMAILS`, then `hello@benchtop.solutions` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (secret is server only) | Cloudflare Turnstile bot check on `/signup`. Set both in production | Sign-up works with no bot check |
 | `STRIPE_SECRET_KEY`, `STRIPE_PLAN_PRICE_MONTHLY_ID`, `STRIPE_PLAN_PRICE_YEARLY_ID` | Checkout and Customer Portal | Billing endpoints return `503 {code: "billing_not_configured"}`; billing page shows a "not configured" notice; outside accounts without a subscription are **not** entitled (fails closed); the legacy account is unaffected |
 | `STRIPE_WEBHOOK_SECRET` | `/api/stripe/webhook` signature verification | Webhook returns 503 |
 | `STRIPE_SEAT_PRICE_MONTHLY_ID`, `STRIPE_SEAT_PRICE_YEARLY_ID` | Team seats ($25/month and $250/year prices, the same as the plan) | Team invitations return `503 {code: "not_configured"}` for subscribed accounts; billing-exempt accounts are unaffected |
@@ -95,9 +103,10 @@ See `.env.example` for the full template. Real values go in `.env.local` (git-ig
 | `BILLING_DEV_BYPASS` | Dev only: `true` lets outside accounts in without a subscription | Off. **Ignored when `NODE_ENV=production`** |
 | `AI_KEY_SECRET` (server only) | Encrypting teams’ own AI keys (Settings › AI) | Teams can’t save their own key; everything else works |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (server only) | Google Calendar in the time log (Settings › Calendar); also needs `AI_KEY_SECRET`, which encrypts the stored tokens | Settings › Calendar and the time log's meeting list are hidden |
-| `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `true` shows "Continue with Google" on the login page, once the Google provider is on in Supabase | The button is hidden; password sign-in only |
-| `STRIPE_AI_PRICE_MONTHLY_ID`, `STRIPE_AI_PRICE_YEARLY_ID` | The AI add-on ($15/month and $150/year prices) that raises a team’s monthly AI allowance | The add-on isn’t offered |
-| `ANTHROPIC_API_KEY`, `USDA_FDC_API_KEY`, `BRAVE_SEARCH_API_KEY` | AI parsing / research, USDA and web lookups | Existing behaviour (routes return 503 or an error) |
+| `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `true` shows "Continue with Google" on the login and sign-up pages, once the Google provider is on in Supabase | The button is hidden; password sign-in only |
+| `STRIPE_AI_PRICE_MONTHLY_ID`, `STRIPE_AI_PRICE_YEARLY_ID` | Retired AI add-on prices, only read so an older subscription with the item still syncs. No longer sold | Nothing; leave empty |
+| `ANTHROPIC_API_KEY` | Benchtop’s own Claude key, used only by internal billing-exempt accounts. Every other team runs AI on its own key (Settings › AI) | Internal accounts need their own key too |
+| `USDA_FDC_API_KEY`, `BRAVE_SEARCH_API_KEY` | USDA and web lookups | Existing behaviour (routes return 503 or an error) |
 
 `pnpm build` does not need any of the Stripe or service-role variables.
 

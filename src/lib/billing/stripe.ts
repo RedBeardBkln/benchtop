@@ -62,7 +62,8 @@ export function getSeatPriceId(interval: 'month' | 'year', env: Env = process.en
   return id
 }
 
-// The AI add-on (more monthly AI, see lib/ai/allowance.ts): one price per interval, like seats
+// The AI add-on (more monthly AI on the platform's key). No longer sold now that AI runs on each
+// team's own key; kept so a subscription that still has the item syncs and changes interval.
 export function isAiAddonConfigured(env: Env = process.env): boolean {
   return isBillingConfigured(env) && Boolean(env.STRIPE_AI_PRICE_MONTHLY_ID && env.STRIPE_AI_PRICE_YEARLY_ID)
 }

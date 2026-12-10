@@ -3,11 +3,11 @@
 // A second revision on the same day gets a suffix, e.g. 2026-10-23.2.
 // NOTE: the draft text is NOT legal advice and needs review before real customers are onboarded.
 
-export const TERMS_VERSION = '2026-10-23.2'
-export const TERMS_EFFECTIVE_DATE = 'October 23, 2026'
+export const TERMS_VERSION = '2026-12-10'
+export const TERMS_EFFECTIVE_DATE = 'December 10, 2026'
 
-export const PRIVACY_VERSION = '2026-11-19'
-export const PRIVACY_EFFECTIVE_DATE = 'November 19, 2026'
+export const PRIVACY_VERSION = '2026-12-10'
+export const PRIVACY_EFFECTIVE_DATE = 'December 10, 2026'
 
 export const LEGAL_ENTITY_NAME = 'Benchtop, LLC'
 export const LEGAL_CONTACT_EMAIL = 'legal@benchtop.solutions'

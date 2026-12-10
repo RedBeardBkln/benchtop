@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type Anthropic from '@anthropic-ai/sdk'
 import { requireApi } from '@/lib/auth/context'
 import { db } from '@/lib/db'
 import { intakeItems } from '@/lib/db/schema'
-import { AiRefusalError, claudeJson } from '@/lib/ai-json'
-import { getClaude } from '@/lib/ai/access'
+import { AiRefusalError, aiJson, type AiPart } from '@/lib/ai-json'
+import { getAi } from '@/lib/ai/access'
 import { INTAKE_UNITS, normalizeUnit } from '@/lib/ingredient-categories'
 
 export const maxDuration = 120
@@ -56,18 +55,15 @@ export async function POST(req: NextRequest) {
   if (files.length === 0) return NextResponse.json({ error: 'Attach at least one photo' }, { status: 400 })
   if (files.length > MAX_PHOTOS) return NextResponse.json({ error: `At most ${MAX_PHOTOS} photos at a time` }, { status: 400 })
 
-  const grant = await getClaude(ctx, 'intake_label')
+  const grant = await getAi(ctx, 'intake_label')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
-  const content: Anthropic.Beta.BetaContentBlockParam[] = []
+  const content: AiPart[] = []
   for (const [i, file] of files.entries()) {
     if (file.size > 12 * 1024 * 1024) return NextResponse.json({ error: 'Each photo must be under 12 MB' }, { status: 400 })
     content.push({ type: 'text', text: `Photo ${i + 1}:` })
-    content.push({
-      type: 'image',
-      source: { type: 'base64', media_type: toMediaType(file.type), data: Buffer.from(await file.arrayBuffer()).toString('base64') },
-    })
+    content.push({ type: 'image', mediaType: toMediaType(file.type), base64: Buffer.from(await file.arrayBuffer()).toString('base64') })
   }
   content.push({
     type: 'text',
@@ -77,7 +73,7 @@ For each container label you can see, return the material name exactly as writte
   })
 
   try {
-    const result = await claudeJson<{ labels: Array<{ photo: number; name: string; quantity: number; unit: string }> }>({
+    const result = await aiJson<{ labels: Array<{ photo: number; name: string; quantity: number; unit: string }> }>({
       ai, content, schema, maxTokens: 4000, effort: 'low',
     })
     const values = result.labels

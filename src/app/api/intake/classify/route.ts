@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { requireApi } from '@/lib/auth/context'
 import { db } from '@/lib/db'
 import { ingredients, intakeItems } from '@/lib/db/schema'
-import { AiRefusalError, claudeJson } from '@/lib/ai-json'
-import { getClaude } from '@/lib/ai/access'
+import { AiRefusalError, aiJson } from '@/lib/ai-json'
+import { getAi } from '@/lib/ai/access'
 import {
   INGREDIENT_CATEGORIES, SUBCATEGORY_EXAMPLES, categoryOptions, categoryPath,
 } from '@/lib/ingredient-categories'
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     .limit(BATCH)
   if (batch.length === 0) return NextResponse.json({ classified: 0, remaining: 0 })
 
-  const grant = await getClaude(ctx, 'intake_classify')
+  const grant = await getAi(ctx, 'intake_classify')
   if (!grant.ok) return grant.res
   const { ai } = grant
 
@@ -134,7 +134,7 @@ ${batch.map(b => `${b.id} | ${b.rawName}`).join('\n')}
 Return one entry per item, using its id.`
 
   try {
-    const result = await claudeJson<{ items: Classified[] }>({ ai, content: prompt, schema: responseSchema(categories), effort: 'medium' })
+    const result = await aiJson<{ items: Classified[] }>({ ai, content: prompt, schema: responseSchema(categories), effort: 'medium' })
 
     const batchIds = new Set(batch.map(b => b.id))
     const libraryIds = new Set(library.map(l => l.id))

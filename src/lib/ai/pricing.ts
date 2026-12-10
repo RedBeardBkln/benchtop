@@ -7,8 +7,9 @@ type Price = { input: number; output: number; cacheRead: number; cacheWrite: num
 const PRICES: Record<string, Price> = {
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  'claude-sonnet-4-6': { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
 }
-// Unknown models are priced as the most expensive known one, so the allowance errs on the safe side
+// Unknown models are priced as the most expensive known one, so recorded costs err on the safe side
 const FALLBACK_PRICE: Price = PRICES['claude-opus-5']
 const WEB_SEARCH_USD = 10 / 1000
 

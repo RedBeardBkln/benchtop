@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { FaqList } from '@/components/site/faq-list'
 import { FAQ_GROUPS } from '@/lib/site-content'
 import { LEGAL_CONTACT_EMAIL } from '@/lib/legal'
@@ -8,7 +8,7 @@ import { faqPageJsonLd, pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Food formulation software FAQ | Benchtop',
-  description: 'Answers about Benchtop: who it’s for, the beta, pricing and AI, how your formulation data is protected, and how it works.',
+  description: 'Answers about Benchtop: who it’s for, getting started, pricing and AI, how your formulation data is protected, and how it works.',
   path: '/faq',
 })
 
@@ -29,7 +29,7 @@ export default function FaqPage() {
           </section>
         ))}
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

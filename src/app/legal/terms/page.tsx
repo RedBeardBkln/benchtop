@@ -25,11 +25,12 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>2. Invitation-only access</h2>
+        <h2>2. Signing up and team access</h2>
         <p>
-          Accounts are created by invitation only. An invitation link is personal to the email address it was issued for,
-          expires after a limited time, and can be used once. You must not share your invitation link or your sign-in
-          credentials.
+          Anyone can create an account by signing up with an email address they control or a Google account. You must give
+          accurate details and keep your sign-in credentials to yourself. An account&apos;s owner and admins may invite
+          others to join it; an invitation link is personal to the email address it was issued for, expires after a
+          limited time, and can be used once. You must not share your invitation link.
         </p>
       </section>
 
@@ -47,8 +48,8 @@ export default function TermsPage() {
       <section>
         <h2>4. Subscription, renewal and cancellation</h2>
         <ul>
-          <li>Access to Benchtop requires an active paid subscription, billed through our payment processor, Stripe, unless your invitation granted a free account. Card details are handled by Stripe and never touch Benchtop.</li>
-          <li>New paid accounts start with a {PAID_TRIAL_DAYS}-day free trial from signup. Some invitations instead grant a free account for a set period or for life; a free period ends on the date shown under Settings &rarr; Billing, after which a paid subscription is required to keep access. If you subscribe during a trial or free period, you are not charged until it ends.</li>
+          <li>Access to Benchtop requires an active paid subscription, billed through our payment processor, Stripe, unless we granted your account free access. Card details are handled by Stripe and never touch Benchtop.</li>
+          <li>New accounts start with a {PAID_TRIAL_DAYS}-day free trial from signup, with no card needed. Some accounts we invite are instead granted free access for a set period or for life; a free period ends on the date shown under Settings &rarr; Billing, after which a paid subscription is required to keep access. If you subscribe during a trial or free period, you are not charged until it ends.</li>
           <li>Subscriptions renew automatically for the same billing period until canceled. You can cancel, update your payment method and view invoices at any time from Settings &rarr; Billing (Manage billing).</li>
           <li>If you cancel, you keep access until the end of the period you have paid for. If a payment fails we may retry it and may suspend access if it remains unpaid.</li>
           <li>Fees already paid are non-refundable except where required by law.</li>
@@ -72,6 +73,13 @@ export default function TermsPage() {
           Benchtop relies on third-party providers (for example hosting and authentication, payments, AI document and
           label parsing, and nutrient and web lookups). They are described in the Privacy Policy. Their availability and
           accuracy are outside our control.
+        </p>
+        <p>
+          Reading labels, photos and spec sheets is included in the subscription, up to a fair-use amount each month, and
+          runs on our AI provider. The other AI features run only on an API key that your account&apos;s owner or an admin
+          adds for your own Anthropic or OpenAI account; with a key, every AI feature runs on it. Your use of that provider
+          is under your agreement with them, and you pay them directly for it. Without a key, those other features are
+          unavailable and the rest of the service works as usual.
         </p>
       </section>
 

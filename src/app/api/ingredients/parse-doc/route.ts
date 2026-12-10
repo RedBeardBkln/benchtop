@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { AdminNotConfiguredError } from '@/lib/supabase/admin'
 import { isOwnStagedPath, readStaged, removeStaged, stagedFileName } from '@/lib/staged-upload'
 import { DocParseError, docMediaType, extractNutrientsFromDoc } from '@/lib/doc-nutrients'
-import { getClaude } from '@/lib/ai/access'
+import { getAi } from '@/lib/ai/access'
 import { extractIngredientInfoFromDoc } from '@/lib/doc-ingredient-info'
 import { loadTaxonomyEntries } from '@/lib/ingredient-taxonomy'
 
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   if (!isOwnStagedPath(ctx.account.id, stagedPath)) return NextResponse.json({ error: 'Upload not found' }, { status: 404 })
 
   // Before reading the upload, which removes it from staging
-  const grant = await getClaude(ctx, 'doc_nutrients')
+  const grant = await getAi(ctx, 'doc_nutrients')
   if (!grant.ok) return grant.res
 
   let file: Awaited<ReturnType<typeof readStaged>>

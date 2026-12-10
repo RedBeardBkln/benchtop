@@ -1,7 +1,7 @@
 # Review-site and launch listing copy
 
 Drafted 2026-12-01. Prices match `src/lib/billing/seats.ts` and `plans.ts`. If prices change, update this file too.
-The AI allowance is left out on purpose: its numbers are still placeholders.
+Updated 2026-12-10: sign-up is open, the trial is 30 days, and AI runs on each team's own Claude or OpenAI key (Benchtop includes no AI usage).
 
 ## Shared facts (same on every site)
 
@@ -19,7 +19,9 @@ The AI allowance is left out on purpose: its numbers are still placeholders.
 | Pricing model | Subscription, flat rate plus per-user |
 | Starting price | $25 per user per month |
 | Pricing detail | $25 per user per month, or $250 per user per year. Every user costs the same, whatever their role. |
-| Free trial | Yes, 60 days, no credit card required |
+| Free trial | Yes, 30 days, no credit card required |
+| Sign-up | Open self-serve sign-up at https://benchtop.solutions/signup (email or Google) |
+| AI | Label, photo and spec sheet reading is included (fair use). Sous Chef and the other AI features run on the team's own Claude (Anthropic) or OpenAI API key, paid to the provider directly. |
 | Free version | No |
 | Support | Email, in-app help center, in-app feedback |
 | Training | In-app guides and tour, documentation |
@@ -62,7 +64,7 @@ Built for brands, co-manufacturers and consultants: client records, project-leve
 - Excel and CSV recipe import
 - Client management and project-level permissions
 - Team roles (owner, admin, member)
-- AI food science assistant (Sous Chef), with bring-your-own Claude or OpenAI account
+- AI food science assistant (Sous Chef), on your own Claude or OpenAI account
 - Time tracking and client time reports
 - Full data export and account deletion
 
@@ -92,7 +94,7 @@ ReciPal, ESHA Genesis R&D, Food Formulary, TraceGains Formulation Management.
 
 | Edition | Price | Unit | Notes |
 |---|---|---|---|
-| Monthly | $25 | per user per month | Every feature. Flat rate per user, whatever their role. 60-day free trial, no card. |
+| Monthly | $25 | per user per month | Every feature. Flat rate per user, whatever their role. 30-day free trial, no card. |
 | Yearly | $250 | per user per year | Every feature. Flat rate per user, whatever their role. Two months free compared with monthly. |
 
 ## Capterra (also GetApp and Software Advice)
@@ -106,7 +108,7 @@ ReciPal, ESHA Genesis R&D, Food Formulary, TraceGains Formulation Management.
 
 ## Product Hunt
 
-Hold the launch until people can sign up without an invite, or give Product Hunt visitors a direct way in. A launch-day crowd that hits "Request an invite" won't upvote, and you only get one main launch. You can create the product page and "coming soon" page now.
+Sign-up is open, so launch-day visitors can start a trial straight away. You only get one main launch, so pick the day deliberately, and launch once a few people have signed up on their own without problems.
 
 **Name:** Benchtop
 
@@ -147,6 +149,6 @@ Hold the launch until people can sign up without an invite, or give Product Hunt
 > 💲 Cost per batch, serving and package from your supplier prices
 > 👩‍🔬 Sous Chef, an AI lab-mate for food science questions
 >
-> It's built for small brands, co-manufacturers and consultants who formulate for clients. There's a 60-day free trial with no card needed.
+> It's built for small brands, co-manufacturers and consultants who formulate for clients. There's a 30-day free trial with no card needed. The AI features run on your own Claude or OpenAI key, which keeps the subscription price low.
 >
 > I'd love your feedback, especially from anyone who has fought with nutrition labels before. What would make this a must-have for you?

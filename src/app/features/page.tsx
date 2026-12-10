@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Check } from 'lucide-react'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { SiteIcon } from '@/components/site/site-icon'
 import { FEATURE_GROUPS } from '@/lib/site-content'
 import { pageMetadata } from '@/lib/seo'
@@ -54,7 +54,7 @@ export default function FeaturesPage() {
         </div>
       </div>
 
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

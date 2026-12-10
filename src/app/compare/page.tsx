@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { InviteCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, PageIntro, SiteLayout } from '@/components/site/site-layout'
 import { COMPARISONS } from '@/lib/compare'
 import { pageMetadata } from '@/lib/seo'
 
@@ -30,7 +30,7 @@ export default function CompareIndex() {
           ))}
         </ul>
       </div>
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }

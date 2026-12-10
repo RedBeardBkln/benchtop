@@ -25,12 +25,16 @@ function walk(dir: string, filter: (file: string) => boolean, out: string[] = []
 describe('every API route is gated', () => {
   // Public on purpose: the webhook authenticates by Stripe signature, redeem by invite token,
   // auth/confirm is Supabase's email-link callback (not under /api), invite-requests is the public
-  // site's beta request form (rate limited, write-only), and a client data package's view log
+  // site's old invitation request form (rate limited, write-only), signup is the public sign-up
+  // form (Turnstile-checked), signup/account checks the session itself (it is for signed-in people
+  // with no account, whom requireApi refuses), and a client data package's view log
   // authenticates by the package link's token.
   const PUBLIC_ROUTES = new Set([
     'src/app/api/stripe/webhook/route.ts',
     'src/app/api/invitations/redeem/route.ts',
     'src/app/api/invite-requests/route.ts',
+    'src/app/api/signup/route.ts',
+    'src/app/api/signup/account/route.ts',
     'src/app/api/package/[token]/viewed/route.ts',
   ])
   // The invoicing connection authenticates by key instead of a session
@@ -75,6 +79,7 @@ describe('every API route is gated', () => {
     expect(mw).toContain('/invite')
     expect(mw).toContain('/legal')
     expect(mw).toContain('/api/invite-requests')
+    expect(mw).toContain("pathname === '/api/signup'")
     expect(mw).toContain("is('/package')")
     expect(mw).toContain("is('/api/package')")
   })
@@ -95,7 +100,7 @@ describe('every app page is gated', () => {
     'src/app/pricing/page.tsx',
     'src/app/faq/page.tsx',
     'src/app/trust/page.tsx',
-    'src/app/request-invite/page.tsx',
+    'src/app/signup/page.tsx', // redirects signed-in people into the app itself
     // The help center: static guides, public; its layout runs requirePage for signed-in people
     'src/app/help/page.tsx',
     'src/app/help/[section]/page.tsx',

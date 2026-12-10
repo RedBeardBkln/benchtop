@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { InviteCta, SiteLayout } from '@/components/site/site-layout'
+import { SignupCta, SiteLayout } from '@/components/site/site-layout'
 import { JsonLd } from '@/components/site/json-ld'
 import { TOOLS, tool, type ToolSlug } from '@/lib/tools'
 import { breadcrumbJsonLd, SITE_URL } from '@/lib/seo'
@@ -54,7 +54,7 @@ export function ToolPage({ slug, intro, children, explainer }: {
           ))}
         </ul>
       </section>
-      <InviteCta title="Skip the calculator" text="Benchtop does this math from your formula and keeps the Nutrition Facts panel, ingredient statement and costs up to date as you change it. It is invitation only during the beta." />
+      <SignupCta title="Skip the calculator" text="Benchtop does this math from your formula and keeps the Nutrition Facts panel, ingredient statement and costs up to date as you change it." />
     </SiteLayout>
   )
 }

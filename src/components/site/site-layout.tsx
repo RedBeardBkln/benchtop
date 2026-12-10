@@ -2,8 +2,9 @@ import Link from 'next/link'
 import { Menu } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { LEGAL_CONTACT_EMAIL } from '@/lib/legal'
+import { PAID_TRIAL_DAYS } from '@/lib/billing/plans'
 
-// The public marketing site (home, features, pricing, FAQ, privacy, request an invite) and the
+// The public marketing site (home, features, pricing, FAQ, privacy) and the
 // legal pages. No session needed: these routes are open in middleware.
 
 export const SITE_NAV = [
@@ -50,10 +51,10 @@ function SiteHeader() {
             Sign in
           </Link>
           <Link
-            href="/request-invite"
+            href="/signup"
             className="inline-flex items-center rounded-md bg-lcd-300 px-3 py-1.5 font-semibold text-ink-900 hover:bg-lcd-200 transition-colors"
           >
-            Request an invite
+            Start free trial
           </Link>
           {/* Phones: the rest of the menu folds into a disclosure, so no client script is needed */}
           <details className="md:hidden relative">
@@ -81,14 +82,14 @@ function SiteFooter() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr] text-sm">
         <div>
           <Logo variant="wordmark" height={16} className="text-lcd-300" />
-          <p className="mt-3 max-w-xs text-ink-400">Formulation, from bench to label. Currently in invitation-only beta.</p>
+          <p className="mt-3 max-w-xs text-ink-400">Formulation, from bench to label.</p>
         </div>
         <FooterColumn title="Product" links={[
           { href: '/features', label: 'Features' },
           { href: '/pricing', label: 'Pricing' },
           { href: '/compare', label: 'Compare' },
           { href: '/faq', label: 'FAQ' },
-          { href: '/request-invite', label: 'Request an invite' },
+          { href: '/signup', label: 'Start free trial' },
         ]} />
         <FooterColumn title="Learn" links={[
           { href: '/guides', label: 'Guides' },
@@ -145,16 +146,16 @@ export function PageIntro({ eyebrow, title, lead }: { eyebrow: string; title: st
 }
 
 // Lime "lit display" call to action that closes most pages
-export function InviteCta({ title = 'Want in on the beta?', text }: { title?: string; text?: string }) {
+export function SignupCta({ title = 'Try it on your next formula', text }: { title?: string; text?: string }) {
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
       <div className="lcd-panel rounded-2xl border-[1.5px] border-ink-900 px-6 py-10 sm:px-12 sm:py-14 text-ink-900">
         <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{title}</h2>
         <p className="mt-3 max-w-xl text-ink-800">
-          {text ?? 'Benchtop is invitation only while we finish the beta. Tell us a little about your work and we will be in touch.'}
+          {text ?? `Start a ${PAID_TRIAL_DAYS}-day free trial with every feature. No card needed.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/request-invite" className={siteBtnPrimary}>Request an invite</Link>
+          <Link href="/signup" className={siteBtnPrimary}>Start free trial</Link>
           <Link href="/features" className={siteBtnSecondary}>See the features</Link>
         </div>
       </div>

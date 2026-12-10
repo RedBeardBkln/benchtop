@@ -9,9 +9,15 @@ import type { ProjectSummary } from '@/lib/types'
 import { NewProjectDialog } from './new-project-dialog'
 import { useImportDrafts } from '@/components/formulations/import/use-import-drafts'
 import { Term } from '@/components/term'
+import type { StartHereStep } from '@/lib/start-here'
+import { StartHere } from './start-here'
 
-// `canCreate` is false for team members without edit access to any client or to all projects
-export function ProjectList({ canCreate = true }: { canCreate?: boolean }) {
+// `canCreate` is false for team members without edit access to any client or to all projects.
+// `startHere` is the new-account checklist, for owners and admins until it's done.
+export function ProjectList({ canCreate = true, startHere }: {
+  canCreate?: boolean
+  startHere?: { accountId: string; steps: StartHereStep[] } | null
+}) {
   const router = useRouter()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
@@ -58,6 +64,10 @@ export function ProjectList({ canCreate = true }: { canCreate?: boolean }) {
             )}
           </div>
         </div>
+
+        {startHere && (
+          <StartHere accountId={startHere.accountId} steps={startHere.steps} onNewProject={() => setDialogOpen(true)} />
+        )}
 
         {importDrafts.length > 0 && (
           <Link

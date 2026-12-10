@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Check } from 'lucide-react'
-import { InviteCta, SiteLayout, siteBtnPrimary, siteBtnSecondary } from '@/components/site/site-layout'
+import { SignupCta, SiteLayout, siteBtnPrimary, siteBtnSecondary } from '@/components/site/site-layout'
 import { SiteIcon } from '@/components/site/site-icon'
 import { HOME_HIGHLIGHTS, HOW_IT_WORKS, PRICING } from '@/lib/site-content'
 
@@ -12,7 +12,7 @@ export function SiteHome() {
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white px-3 py-1 font-mono text-xs uppercase tracking-wider text-gray-600">
             <span className="h-2 w-2 rounded-full bg-tang-500" aria-hidden="true" />
-            Invitation-only beta
+            {PRICING.trialDays}-day free trial
           </span>
           <h1 className="mt-5 text-5xl sm:text-6xl font-semibold tracking-tight text-gray-900 leading-[1.02]">
             Formulas that finally add up.
@@ -23,7 +23,7 @@ export function SiteHome() {
             and the cost per serving.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/request-invite" className={siteBtnPrimary}>Request an invite</Link>
+            <Link href="/signup" className={siteBtnPrimary}>Start free trial</Link>
             <Link href="/features" className={siteBtnSecondary}>Take the tour</Link>
           </div>
           <p className="mt-5 text-sm text-gray-500">
@@ -113,7 +113,7 @@ export function SiteHome() {
         </div>
       </section>
 
-      <InviteCta />
+      <SignupCta />
     </SiteLayout>
   )
 }
