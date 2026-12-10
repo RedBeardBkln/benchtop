@@ -6,6 +6,7 @@ import { freeUntilFor } from '@/lib/billing/plans'
 import { emailList, escapeHtml, sendEmail } from '@/lib/email'
 import { DEFAULT_INVITE_REQUEST_NOTIFY } from '@/lib/invite-request-notify'
 import { accountDetailsFromMetadata, newAccountName } from '@/lib/signup'
+import { WELCOME_REPLY_TO, welcomeEmail } from '@/lib/welcome-email'
 
 // Server side of self-serve sign-up: the Turnstile check and creating a person's own account once
 // their login is confirmed (by the email link or by Google).
@@ -24,12 +25,13 @@ export async function ensureOwnAccount(user: AuthUser, origin?: string): Promise
 
   const details = accountDetailsFromMetadata(user.user_metadata, user.email)
   const now = new Date()
+  const freeUntil = freeUntilFor('paid', null, now)
   try {
     await db.transaction(async tx => {
       const [account] = await tx.insert(accounts).values({
         name: newAccountName(details),
         plan: 'paid',
-        freeUntil: freeUntilFor('paid', null, now),
+        freeUntil,
       }).returning({ id: accounts.id })
       await tx.insert(accountMembers).values({ accountId: account.id, userId: user.id, role: 'owner' })
       // Someone removed from a team keeps their profile; only fill in what's missing
@@ -53,6 +55,7 @@ export async function ensureOwnAccount(user: AuthUser, origin?: string): Promise
   }
 
   notifyNewSignup({ name: details.fullName, company: details.company, email: user.email }, origin)
+  if (user.email) sendWelcome(user.email, details.fullName, freeUntil, origin)
   return true
 }
 
@@ -91,22 +94,40 @@ export function signupRecipients(): string[] {
   return invites.length ? invites : [DEFAULT_INVITE_REQUEST_NOTIFY]
 }
 
+/** Public origin for links in emails: the configured app URL, else the request's, else the live site */
+function emailOrigin(origin?: string): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  return (configured || origin || 'https://benchtop.solutions').replace(/\/+$/, '')
+}
+
+/** Runs after the response when inside a request, otherwise straight away */
+function later(task: () => Promise<unknown>) {
+  try {
+    after(task)
+  } catch {
+    void task()
+  }
+}
+
+function sendWelcome(to: string, name: string, trialEndsAt: Date | null, origin?: string) {
+  const { subject, text, html } = welcomeEmail({ name, trialEndsAt, origin: emailOrigin(origin) })
+  later(async () => {
+    const sent = await sendEmail({ to: [to], subject, text, html, replyTo: WELCOME_REPLY_TO }).catch(() => false)
+    if (!sent) console.error('[signup] welcome email not sent')
+  })
+}
+
 function notifyNewSignup(p: { name: string; company?: string; email?: string }, origin?: string) {
   const who = p.company ? `${p.name} (${p.company})` : p.name
-  const admin = origin ? `${origin}/admin/accounts` : null
+  const admin = `${emailOrigin(origin)}/admin/accounts`
   const send = () => sendEmail({
     to: signupRecipients(),
     subject: `[Benchtop] New sign-up: ${who}`.slice(0, 200),
-    text: [`${who} created a Benchtop account.`, p.email ? `Email: ${p.email}` : '', admin ? `Admin: ${admin}` : ''].filter(Boolean).join('\n'),
+    text: [`${who} created a Benchtop account.`, p.email ? `Email: ${p.email}` : '', `Admin: ${admin}`].filter(Boolean).join('\n'),
     html: `<p><strong>${escapeHtml(who)}</strong> created a Benchtop account.</p>`
       + (p.email ? `<p>Email: ${escapeHtml(p.email)}</p>` : '')
-      + (admin ? `<p><a href="${escapeHtml(admin)}">Open the admin pages</a></p>` : ''),
+      + `<p><a href="${escapeHtml(admin)}">Open the admin pages</a></p>`,
     replyTo: p.email,
-  }).catch(() => false)
-  try {
-    after(send)
-  } catch {
-    // Outside a request (scripts): send now
-    void send()
-  }
+  }).then(sent => { if (!sent) console.error('[signup] new sign-up notice not sent') }, () => {})
+  later(send)
 }
