@@ -168,3 +168,61 @@ export function allergenStatement(lines: StatementLine[], info: Map<string, Labe
   const all = [...byKey.values()].sort((a, b) => a.localeCompare(b))
   return all.length > 0 ? `${all.join(', ')}.` : ''
 }
+
+/** How the ingredient statement is capitalized on the label. */
+export const INGREDIENT_CASES = ['as-entered', 'title', 'sentence', 'entry', 'lower', 'upper'] as const
+export type IngredientCase = (typeof INGREDIENT_CASES)[number]
+
+export const INGREDIENT_CASE_LABELS: Record<IngredientCase, string> = {
+  'as-entered': 'As entered',
+  title: 'Title Case: Whole Milk, Cane Sugar',
+  sentence: 'Sentence case: Whole milk, cane sugar',
+  entry: 'Each ingredient capitalized: Whole milk, Cane sugar',
+  lower: 'lowercase: whole milk, cane sugar',
+  upper: 'UPPERCASE: WHOLE MILK, CANE SUGAR',
+}
+
+// A word keeps its apostrophes and "&" ("Brewer's", "FD&C"); hyphens and slashes separate words
+const WORD = /[\p{L}\p{N}&'’]+/gu
+// Short joining words Title Case leaves lowercase, unless one starts an entry
+const MINOR_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'nor', 'of', 'on', 'or', 'the', 'to', 'with'])
+
+/**
+ * Words whose capitals carry meaning, kept as written: acronyms and codes ("FD&C", "DATEM", "pH", "D3", "B12")
+ * and single capital letters ("Vitamin A"). Ignored when the whole statement was typed in capitals.
+ */
+function keepsItsCase(word: string): boolean {
+  const letters = word.replace(/[^\p{L}]/gu, '')
+  if (letters.length === 0) return false
+  if (/\p{Lu}/u.test(letters.slice(1))) return true
+  if (letters.length === 1 && /\p{Lu}/u.test(letters)) return true
+  return /\p{N}/u.test(word) && /\p{Lu}/u.test(letters)
+}
+
+function capitalize(word: string): string {
+  const lower = word.toLowerCase()
+  const i = lower.search(/\p{L}/u)
+  return i < 0 ? lower : lower.slice(0, i) + lower[i].toUpperCase() + lower.slice(i + 1)
+}
+
+/** Apply a capitalization style to a finished ingredient statement, sub-ingredients in parentheses included. */
+export function formatIngredientCase(text: string, style: IngredientCase): string {
+  if (style === 'as-entered') return text
+  if (style === 'lower') return text.toLowerCase()
+  if (style === 'upper') return text.toUpperCase()
+  const allCaps = !/\p{Ll}/u.test(text)
+  let first = true
+  return text.replace(WORD, (word, offset: number) => {
+    const isFirst = first
+    first = false
+    // An entry starts the statement, or follows a comma, semicolon, colon or opening parenthesis
+    const before = text.slice(0, offset).trimEnd()
+    const startsEntry = before === '' || /[,;:([]$/.test(before)
+    if (!allCaps && keepsItsCase(word)) return word
+    switch (style) {
+      case 'title': return startsEntry || !MINOR_WORDS.has(word.toLowerCase()) ? capitalize(word) : word.toLowerCase()
+      case 'sentence': return isFirst ? capitalize(word) : word.toLowerCase()
+      case 'entry': return startsEntry ? capitalize(word) : word.toLowerCase()
+    }
+  })
+}

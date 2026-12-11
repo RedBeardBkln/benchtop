@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import type { NutrientResult } from '@/lib/formulation-calc'
-import type { StatementItem } from '@/lib/label-statements'
+import { INGREDIENT_CASES, type StatementItem } from '@/lib/label-statements'
 import {
   AMOUNT_RULES, DV_CALC_NOTE, DV_RULES, RULES_VERSION, SERVINGS_PER_CONTAINER_RULE, SERVING_SIZE_RULE,
   declareAmount, declareDvPct, declareServingSize, declareServings, describeBands, isDvTiered,
@@ -105,6 +105,8 @@ export const nfpOptionsSchema = z.object({
   ingredientItems: z.array(statementItemSchema).max(300).optional(),
   // True when the statement was typed by hand instead of arranged as a list
   ingredientCustomText: z.boolean().optional(),
+  // Capitalization applied to the printed statement; absent = as entered. ingredientText is kept unformatted.
+  ingredientCase: z.enum(INGREDIENT_CASES).optional(),
   layout: z.enum(NFP_LAYOUTS).default('standard'),
   // Common household measure printed before the gram weight, e.g. "1 container", "2/3 cup"; absent = the default
   householdMeasure: str(120).optional(),

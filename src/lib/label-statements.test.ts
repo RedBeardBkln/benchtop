@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   allergenStatement, buildStatementItems, combineItems, ingredientStatement, isDescendingByWeight,
   moveItem, removeFromGroup, renameItem, renderStatement, separateGroup, setSubIngredients, sortByWeight,
-  splitIngredientList, type LabelInfo,
+  splitIngredientList, formatIngredientCase, type LabelInfo,
 } from './label-statements'
 
 const info = new Map<string, LabelInfo>([
@@ -120,5 +120,35 @@ describe('allergenStatement', () => {
   it('is empty without allergens and ignores unused lines', () => {
     expect(allergenStatement([{ ingredientId: 'sugar', ingredientName: 'Sugar', weightG: 5 }], info)).toBe('')
     expect(allergenStatement([{ ingredientId: 'milk', ingredientName: 'Milk', weightG: 0 }], info)).toBe('')
+  })
+})
+
+describe('formatIngredientCase', () => {
+  const text = 'Enriched Wheat Flour (wheat flour, Niacin), WHOLE MILK, Salt And Vinegar Seasoning, FD&C Yellow 5, Vitamin D3, Vitamin A Palmitate, Brewer’s Yeast'
+
+  it('leaves the text alone as entered', () => {
+    expect(formatIngredientCase(text, 'as-entered')).toBe(text)
+  })
+
+  it('title-cases every word, keeping acronyms and short joining words', () => {
+    expect(formatIngredientCase(text, 'title')).toBe(
+      'Enriched Wheat Flour (Wheat Flour, Niacin), WHOLE MILK, Salt and Vinegar Seasoning, FD&C Yellow 5, Vitamin D3, Vitamin A Palmitate, Brewer’s Yeast',
+    )
+  })
+
+  it('sentence case capitalizes only the first word of the statement', () => {
+    expect(formatIngredientCase('Whole Milk, Cane Sugar (Organic), Mono- And Diglycerides', 'sentence'))
+      .toBe('Whole milk, cane sugar (organic), mono- and diglycerides')
+    expect(formatIngredientCase('Water, FD&C Red 40, Vitamin D3', 'sentence')).toBe('Water, FD&C red 40, vitamin D3')
+  })
+
+  it('capitalizes the first word of each entry, inside parentheses too', () => {
+    expect(formatIngredientCase('almond milk (water, ALMONDS), sea salt', 'entry')).toBe('Almond milk (Water, ALMONDS), Sea salt')
+    expect(formatIngredientCase('WATER, SUGAR, SEA SALT', 'entry')).toBe('Water, Sugar, Sea salt')
+  })
+
+  it('lowercases or uppercases every letter', () => {
+    expect(formatIngredientCase('Whole Milk, FD&C Red 40', 'lower')).toBe('whole milk, fd&c red 40')
+    expect(formatIngredientCase('Whole Milk, Cane Sugar', 'upper')).toBe('WHOLE MILK, CANE SUGAR')
   })
 })

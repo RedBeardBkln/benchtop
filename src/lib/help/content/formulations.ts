@@ -501,6 +501,7 @@ export const formulations: HelpSection = {
             '**Separate a group:** use the ungroup icon.',
             'If you move things out of weight order, Benchtop warns “Not in descending order by weight.” Click `Sort by weight` to fix it. **Reset from formulation** starts over.',
             '**Edit as text** lets you type the whole statement freely.',
+            '**Capitalization:** choose how the statement prints: as entered, Title Case (“Whole Milk, Cane Sugar”), sentence case (“Whole milk, cane sugar”), each ingredient capitalized (“Whole milk, Cane sugar”), all lowercase or ALL UPPERCASE. Sub-ingredients in parentheses follow the same style. Acronyms and codes such as FD&C, DATEM or D3 keep their capitals, except in lowercase. It applies to typed text too, and is saved with the panel.',
           ],
         },
         {

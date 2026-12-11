@@ -14,8 +14,8 @@ import {
 import { declareDvPct, isDvTiered, ruleReferences } from '@/lib/fda-rounding'
 import { nfpFileName, savedNameFileName } from '@/lib/download-name'
 import {
-  allergenStatement, buildStatementItems, renderStatement,
-  type LabelInfo, type StatementItem, type StatementLine,
+  allergenStatement, buildStatementItems, formatIngredientCase, INGREDIENT_CASE_LABELS, INGREDIENT_CASES, renderStatement,
+  type IngredientCase, type LabelInfo, type StatementItem, type StatementLine,
 } from '@/lib/label-statements'
 import { IngredientStatementEditor } from './ingredient-statement-editor'
 import { Term } from '@/components/term'
@@ -141,6 +141,7 @@ export function NfpDialog({
   const [itemsEdit, setItemsEdit] = useState<StatementItem[] | null>(null)
   // Set when the ingredient statement is typed by hand instead of arranged as a list
   const [customIngredientText, setCustomIngredientText] = useState<string | null>(null)
+  const [ingredientCase, setIngredientCase] = useState<IngredientCase>('as-entered')
   // null until the user types one (or a saved panel is restored), so the default applies
   const [householdEdit, setHouseholdEdit] = useState<string | null>(null)
   // Servings in one package, as typed; null = the whole batch is one container
@@ -162,7 +163,9 @@ export function NfpDialog({
   const info = useMemo(() => labelInfo ?? new Map<string, LabelInfo>(), [labelInfo])
   const allergenText = allergenEdit ?? allergenStatement(lines, info)
   const statementItems = useMemo(() => itemsEdit ?? buildStatementItems(lines, info), [itemsEdit, lines, info])
-  const ingredientText = customIngredientText ?? renderStatement(statementItems)
+  // As arranged or typed; the printed statement has the chosen capitalization applied
+  const rawIngredientText = customIngredientText ?? renderStatement(statementItems)
+  const ingredientText = formatIngredientCase(rawIngredientText, ingredientCase)
   const [hideZeros, setHideZeros] = useState(false)
   const [showExtras, setShowExtras] = useState(false)
   const [extrasOpen, setExtrasOpen] = useState(false)
@@ -244,8 +247,9 @@ export function NfpDialog({
 
   const currentOptions = (): NfpOptions => ({
     hideZeros, showExtras, selectedExtras: [...selectedExtras],
-    includeAllergen, allergenText, includeIngredients, ingredientText,
-    ingredientItems: statementItems, ingredientCustomText: customIngredientText !== null, layout,
+    includeAllergen, allergenText, includeIngredients, ingredientText: rawIngredientText,
+    ingredientItems: statementItems, ingredientCustomText: customIngredientText !== null,
+    ingredientCase: ingredientCase === 'as-entered' ? undefined : ingredientCase, layout,
     householdMeasure: householdEdit ?? undefined,
     servingsPerContainer: typedServings != null && servingsValid ? typedServings : undefined,
     proteinDv,
@@ -268,6 +272,7 @@ export function NfpDialog({
     // Panels saved before the arranged list only have the text, so they reopen as hand-typed text
     setItemsEdit(o.ingredientItems ?? null)
     setCustomIngredientText(!o.ingredientItems || o.ingredientCustomText ? o.ingredientText : null)
+    setIngredientCase(o.ingredientCase ?? 'as-entered')
   }
 
   const { data: saved, isError: savedError } = useQuery<{ panels: SavedPanel[] }>({
@@ -749,6 +754,21 @@ export function NfpDialog({
                   Include ingredient statement
                 </span>
               </label>
+              {includeIngredients && (
+                <label className="flex items-center gap-2 mb-2 text-xs text-gray-600">
+                  <span data-tip="How the printed statement is capitalized. Acronyms and codes such as FD&C, DATEM or D3 keep their capitals, except in lowercase.">
+                    Capitalization
+                  </span>
+                  <select
+                    value={ingredientCase}
+                    onChange={e => setIngredientCase(e.target.value as IngredientCase)}
+                    aria-label="Ingredient statement capitalization"
+                    className="px-2 py-1 text-xs border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {INGREDIENT_CASES.map(c => <option key={c} value={c}>{INGREDIENT_CASE_LABELS[c]}</option>)}
+                  </select>
+                </label>
+              )}
               {includeIngredients && (customIngredientText !== null ? (
                 <>
                   <textarea
@@ -758,6 +778,11 @@ export function NfpDialog({
                     aria-label="Ingredient statement"
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                   />
+                  {ingredientCase !== 'as-entered' && (
+                    <div className="mt-1 px-3 py-2 text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md">
+                      <span className="font-semibold">Prints as:</span> {ingredientText || '—'}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => setCustomIngredientText(null)}
@@ -779,7 +804,7 @@ export function NfpDialog({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setCustomIngredientText(ingredientText)}
+                    onClick={() => setCustomIngredientText(rawIngredientText)}
                     data-tip="Switches to a free-text box so you can type the statement exactly as you want it."
                     className="mt-1 text-xs text-blue-600 hover:underline"
                   >
