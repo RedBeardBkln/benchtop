@@ -23,11 +23,14 @@ export function asAccountPlan(value: string | null | undefined): AccountPlan {
   return (ACCOUNT_PLANS as readonly string[]).includes(value ?? '') ? (value as AccountPlan) : 'paid'
 }
 
-// When the free access of a new account ends: the paid trial, the chosen free period, or never
+// When the free access of a new account ends: the paid trial, the chosen free period, or never.
+// It runs to the end of its last day (UTC), so signing up on December 11 gives a 30-day trial
+// through January 10. Exactly 30 × 24 hours would leave a little under 30 days by the time they
+// reach checkout, and Stripe rounds that down to "29 days free".
 export function freeUntilFor(plan: AccountPlan, freeDays: number | null | undefined, now: Date): Date | null {
   if (plan === 'free_lifetime') return null
   const days = plan === 'free_period' ? Math.max(freeDays ?? MIN_FREE_PERIOD_DAYS, MIN_FREE_PERIOD_DAYS) : PAID_TRIAL_DAYS
-  return new Date(now.getTime() + days * DAY_MS)
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days + 1) - 1000)
 }
 
 // Is the account inside its free access (for life, or before free_until)?

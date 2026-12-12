@@ -7,15 +7,22 @@ const DAY = 24 * 60 * 60 * 1000
 const now = new Date('2026-10-23T12:00:00Z')
 
 describe('freeUntilFor', () => {
-  it('gives paid subscribers the trial', () => {
-    expect(freeUntilFor('paid', null, now)!.getTime()).toBe(now.getTime() + PAID_TRIAL_DAYS * DAY)
+  it('gives paid subscribers the trial, to the end of its last day (UTC)', () => {
+    expect(freeUntilFor('paid', null, now)!.toISOString()).toBe('2026-11-22T23:59:59.000Z')
+  })
+  it('leaves at least the full trial on the sign-up day, so Stripe shows all 30 days', () => {
+    for (const t of ['2026-12-11T00:00:00Z', '2026-12-11T12:00:00Z', '2026-12-11T23:00:00Z']) {
+      const at = new Date(t)
+      const left = freeUntilFor('paid', null, at)!.getTime() - at.getTime()
+      expect(Math.floor(left / DAY)).toBe(PAID_TRIAL_DAYS)
+    }
   })
   it('never ends for free for life', () => {
     expect(freeUntilFor('free_lifetime', 400, now)).toBeNull()
   })
   it('uses the chosen free period, never shorter than the minimum', () => {
-    expect(freeUntilFor('free_period', 365, now)!.getTime()).toBe(now.getTime() + 365 * DAY)
-    expect(freeUntilFor('free_period', 10, now)!.getTime()).toBe(now.getTime() + MIN_FREE_PERIOD_DAYS * DAY)
+    expect(freeUntilFor('free_period', 365, now)!.toISOString()).toBe('2027-10-23T23:59:59.000Z')
+    expect(freeUntilFor('free_period', 10, now)!.toISOString()).toBe('2026-11-23T23:59:59.000Z')
   })
 })
 
