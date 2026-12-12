@@ -149,6 +149,6 @@ Sign-up is open, so launch-day visitors can start a trial straight away. You onl
 > 💲 Cost per batch, serving and package from your supplier prices
 > 👩‍🔬 Sous Chef, an AI lab-mate for food science questions
 >
-> It's built for small brands, co-manufacturers and consultants who formulate for clients. There's a 30-day free trial with no card needed. The AI features run on your own Claude or OpenAI key, which keeps the subscription price low.
+> It's built for small brands, co-manufacturers and consultants who formulate for clients. There's a 30-day free trial with no card needed. Label and photo reading are included; Sous Chef and the other AI tools run on your own Claude or OpenAI key, which keeps the subscription price low.
 >
 > I'd love your feedback, especially from anyone who has fought with nutrition labels before. What would make this a must-have for you?

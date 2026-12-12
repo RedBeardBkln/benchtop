@@ -85,11 +85,35 @@ export const team: HelpSection = {
         {
           type: 'terms',
           items: [
-            { term: '“This email already has a Benchtop login”', text: 'Each email can be on only one account. Ask them for a different email address.' },
+            { term: '“This person already belongs to another Benchtop team”', text: 'Each login can be on only one account. Ask them for a different email address, or they need to be removed from the other team first.' },
+            { term: '“This person runs a Benchtop workspace that other people use” or “has a paid Benchtop subscription of their own”', text: 'They can join only once their own workspace has no one else in it and no paid subscription. See [Inviting someone who already uses Benchtop](#invite-existing).' },
             { term: '“There is already a pending invitation for this email”', text: 'Revoke the old one first, or ask them to use the link they already have.' },
             { term: '“Your plan allows up to N additional user(s)”', text: 'Some free plans have a limit on users. Pending invitations count toward it. Revoke unused invitations or remove someone.' },
             { term: '“An active subscription is required to add team members”', text: 'The account’s trial or subscription has ended. The owner needs to subscribe first. See [Billing & plans](/help/billing).' },
           ],
+        },
+      ],
+    },
+    {
+      slug: 'invite-existing',
+      title: 'Inviting someone who already uses Benchtop',
+      summary: 'What happens when the person you invite already has their own trial.',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Each login belongs to one account. If the person you invite already signed up and started their own trial, they can still join your team: invite them as usual.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'They open the invitation link and sign in with the invited email.',
+            'Benchtop shows what is in their own workspace and offers a download of it first, from **Settings → Privacy & Terms**.',
+            'They type their email to confirm. Their own workspace is **permanently deleted**, and they join your team with the role and access you chose.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Their work does not move with them. This works when nobody else uses their workspace and it has no paid subscription. Someone who belongs to another team has to be removed from it first.',
         },
       ],
     },
@@ -214,8 +238,8 @@ export const team: HelpSection = {
       a: 'Yes. Make them a Member, set **All projects** to `No access`, and add that client under **Clients**. They’ll automatically get any new projects for that client too.',
     },
     {
-      q: 'Why can’t I invite someone? It says their email already has a login.',
-      a: 'Each email address can belong to only one Benchtop account. Ask them for another email, or they need to be removed from their current account first.',
+      q: 'Can I invite someone who already started their own Benchtop trial?',
+      a: 'Yes. When they open the invitation and sign in, Benchtop offers to close their own workspace and add them to your team. They can download their data first. This works when nobody else uses their workspace and it has no paid subscription. See [Inviting someone who already uses Benchtop](/help/team#invite-existing).',
     },
     {
       q: 'How much does each extra person cost?',

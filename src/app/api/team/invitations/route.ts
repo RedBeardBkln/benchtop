@@ -10,6 +10,8 @@ import { capReached } from '@/lib/billing/plans'
 import { accessToStore } from '@/lib/team-server'
 import { getAppOrigin } from '@/lib/app-url'
 import { findAuthUserIdByEmail } from '@/lib/supabase/admin'
+import { currentWorkspace } from '@/lib/team-join-server'
+import { JOIN_BLOCK_INVITER_MESSAGES } from '@/lib/team-join'
 
 // Invite someone to the caller's team. The seat is billed when they accept. The plaintext link
 // exists only in this response.
@@ -85,12 +87,18 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // A login belongs to exactly one account, so an existing user can't be added to a team
-  if (await findAuthUserIdByEmail(email)) {
-    return NextResponse.json(
-      { error: 'This email already has a Benchtop login, so it cannot join another team.', code: 'user_exists' },
-      { status: 409 },
-    )
+  // A login belongs to exactly one account. Someone who already has one can still be invited if
+  // they can leave their current workspace (lib/team-join.ts); accepting closes it. Checked again
+  // when they accept, since things may change in between.
+  const existingId = await findAuthUserIdByEmail(email)
+  if (existingId) {
+    const own = await currentWorkspace(existingId)
+    if (own?.accountId === ctx.account.id) {
+      return NextResponse.json({ error: 'This person is already on your team.', code: 'already_member' }, { status: 409 })
+    }
+    if (own?.block) {
+      return NextResponse.json({ error: JOIN_BLOCK_INVITER_MESSAGES[own.block], code: own.block }, { status: 409 })
+    }
   }
 
   const token = generateToken()

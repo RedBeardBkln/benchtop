@@ -4,11 +4,19 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { accounts } from '@/lib/db/schema'
 import { InviteForm } from '@/components/invite/invite-form'
+import { btnPrimary } from '@/components/settings/ui'
 import { INVITE_FAILURE_MESSAGES } from '@/lib/invitations'
 import { lookupInvite } from '@/lib/invitations-server'
 import { asAccountPlan, describePlan } from '@/lib/billing/plans'
+import { createClient } from '@/lib/supabase/server'
+import { findAuthUserIdByEmail } from '@/lib/supabase/admin'
+import { currentWorkspace } from '@/lib/team-join-server'
+import { JOIN_BLOCK_MESSAGES } from '@/lib/team-join'
+import { JoinTeamPanel, SignOutAndReturn } from '@/components/invite/join-team-panel'
 
-// Public page. The token is validated server-side; the form re-validates on submit.
+// Public page. The token is validated server-side; the form re-validates on submit. A team
+// invitation for an email that already has a login is accepted signed in (JoinTeamPanel) rather
+// than by creating a login.
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   const result = await lookupInvite(token)
@@ -23,6 +31,19 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       .limit(1)
     teamName = account?.name
   }
+
+  // Someone who already has a login: sign in as them, then join (see lib/team-join.ts)
+  const existing = result.ok && result.invite.accountId && teamName
+    ? await findAuthUserIdByEmail(result.invite.email)
+    : null
+  let signedIn: { id: string; email: string } | null = null
+  if (existing) {
+    const { data: { user } } = await (await createClient()).auth.getUser()
+    if (user) signedIn = { id: user.id, email: user.email ?? '' }
+  }
+  const matches = Boolean(existing && signedIn && signedIn.id === existing)
+  const workspace = matches ? await currentWorkspace(existing!) : null
+  const alreadyOnTeam = Boolean(workspace && result.ok && workspace.accountId === result.invite.accountId)
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-8">
@@ -40,7 +61,42 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           )}
         </div>
 
-        {result.ok ? (
+        {result.ok && existing && teamName ? (
+          !signedIn ? (
+            <div className="space-y-4 text-sm text-gray-700">
+              <p>
+                <strong>{result.invite.email}</strong> already has a Benchtop login. Sign in with it to accept this invitation.
+              </p>
+              <Link href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`} className={`${btnPrimary} w-full justify-center`}>
+                Sign in to accept
+              </Link>
+            </div>
+          ) : !matches ? (
+            <div className="space-y-4 text-sm text-gray-700">
+              <p>
+                You’re signed in as <strong>{signedIn.email}</strong>, but this invitation is for{' '}
+                <strong>{result.invite.email}</strong>. Sign out, then sign in with the invited email.
+              </p>
+              <SignOutAndReturn />
+            </div>
+          ) : alreadyOnTeam ? (
+            <div className="space-y-4 text-sm text-gray-700">
+              <p>You’re already on the {teamName} team.</p>
+              <Link href="/projects" className={`${btnPrimary} w-full justify-center`}>Open Benchtop</Link>
+            </div>
+          ) : workspace?.block ? (
+            <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+              {JOIN_BLOCK_MESSAGES[workspace.block]}
+            </div>
+          ) : (
+            <JoinTeamPanel
+              token={token}
+              email={result.invite.email}
+              teamName={teamName}
+              workspace={workspace ? { name: workspace.name, counts: workspace.counts } : null}
+            />
+          )
+        ) : result.ok ? (
           <InviteForm token={token} email={result.invite.email} teamName={teamName} />
         ) : (
           <div className="space-y-4">

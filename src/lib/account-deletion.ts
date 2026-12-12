@@ -13,8 +13,10 @@ import { clearStagedExports } from '@/lib/export/staging'
 import { clearPackageFiles } from '@/lib/client-packages-server'
 import { disconnectAll } from '@/lib/calendar/google'
 
-// Permanently deletes an account and everything in it: the owner from Settings, or a platform
-// admin. Callers check who may do it and that it isn't the billing-exempt staff account.
+// Permanently deletes an account and everything in it: the owner from Settings, a platform admin,
+// or an owner closing their own workspace to join a team (lib/team-join-server.ts, which passes
+// `keepUserId` so that person's login and profile survive). Callers check who may do it and that
+// it isn't the billing-exempt staff account.
 
 export type DeleteAccountResult =
   | { ok: true; loginsRemoved: boolean }
@@ -23,7 +25,11 @@ export type DeleteAccountResult =
 type Sub = { stripeSubscriptionId: string | null; status: string }
 
 // `subscription`: the account's, when the caller already has it; otherwise it's looked up
-export async function deleteAccount(accountId: string, subscription?: Sub | null): Promise<DeleteAccountResult> {
+export async function deleteAccount(
+  accountId: string,
+  subscription?: Sub | null,
+  opts: { keepUserId?: string } = {},
+): Promise<DeleteAccountResult> {
   // Without the service role we could neither delete the logins nor the stored documents:
   // refuse up front instead of half-deleting.
   if (!isAdminConfigured()) {
@@ -88,6 +94,8 @@ export async function deleteAccount(accountId: string, subscription?: Sub | null
     .from(accountMembers)
     .where(eq(accountMembers.accountId, accountId))
   const memberIds = members.map(m => m.userId)
+  // The login (and its profile) that is moving to another team stays
+  const removeIds = memberIds.filter(id => id !== opts.keepUserId)
 
   await db.transaction(async tx => {
     await tx.delete(sousChefNotes).where(eq(sousChefNotes.accountId, accountId))
@@ -105,14 +113,14 @@ export async function deleteAccount(accountId: string, subscription?: Sub | null
     await tx.delete(invoicingConnections).where(eq(invoicingConnections.accountId, accountId))
     await tx.delete(subscriptions).where(eq(subscriptions.accountId, accountId))
     await tx.delete(accountMembers).where(eq(accountMembers.accountId, accountId))
-    if (memberIds.length > 0) await tx.delete(profiles).where(inArray(profiles.userId, memberIds))
+    if (removeIds.length > 0) await tx.delete(profiles).where(inArray(profiles.userId, removeIds))
     await tx.delete(accounts).where(eq(accounts.id, accountId))
   })
 
   // 4. Logins. A leftover login with no membership has no access (deny by default), so a failure
   //    here is reported but does not undo the deletion.
   let loginsRemoved = true
-  for (const userId of memberIds) {
+  for (const userId of removeIds) {
     const { error } = await admin.auth.admin.deleteUser(userId)
     if (error) {
       loginsRemoved = false

@@ -27,14 +27,16 @@ describe('every API route is gated', () => {
   // auth/confirm is Supabase's email-link callback (not under /api), invite-requests is the public
   // site's old invitation request form (rate limited, write-only), signup is the public sign-up
   // form (Turnstile-checked), signup/account checks the session itself (it is for signed-in people
-  // with no account, whom requireApi refuses), and a client data package's view log
-  // authenticates by the package link's token.
+  // with no account, whom requireApi refuses), invitations/accept also checks the session itself
+  // (an existing login joining a team may have no workspace, or one whose trial has ended), and a
+  // client data package's view log authenticates by the package link's token.
   const PUBLIC_ROUTES = new Set([
     'src/app/api/stripe/webhook/route.ts',
     'src/app/api/invitations/redeem/route.ts',
     'src/app/api/invite-requests/route.ts',
     'src/app/api/signup/route.ts',
     'src/app/api/signup/account/route.ts',
+    'src/app/api/invitations/accept/route.ts',
     'src/app/api/package/[token]/viewed/route.ts',
   ])
   // The invoicing connection authenticates by key instead of a session
