@@ -265,6 +265,14 @@ function writeCollapsed(collapsed: boolean): void {
   try { window.localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0') } catch { /* storage unavailable */ }
 }
 
+// One small confirmation at the bottom of the screen for every saved change. A shared id makes a
+// quick run of saves replace the same toast instead of stacking them.
+const SAVED_TOAST = 'process-steps-saved'
+const confirmSaved = (message = 'Process step saved') => toast.success(message, { id: SAVED_TOAST, duration: 2000 })
+
+// How long after the last keystroke an instruction saves by itself
+const INSTRUCTION_SAVE_DELAY_MS = 1000
+
 async function jsonOrThrow(r: Response) {
   const body = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(body.error ?? 'Request failed')
@@ -344,6 +352,7 @@ export function ProcessStepsPanel({
       setNewInstruction('')
       setNewLoss([NO_LOSS, NO_LOSS])
       invalidate()
+      confirmSaved('Process step added')
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to add step'),
   })
@@ -355,14 +364,14 @@ export function ProcessStepsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }).then(jsonOrThrow),
-    onSuccess: invalidate,
+    onSuccess: () => { invalidate(); confirmSaved() },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to update step'),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (stepId: string) =>
       fetch(`/api/formulations/${formulationId}/process-steps/${stepId}`, { method: 'DELETE' }).then(jsonOrThrow),
-    onSuccess: invalidate,
+    onSuccess: () => { invalidate(); confirmSaved('Process step deleted') },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to delete step'),
   })
 
@@ -373,12 +382,66 @@ export function ProcessStepsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order }),
       }).then(jsonOrThrow),
-    onSuccess: invalidate,
+    onSuccess: () => { invalidate(); confirmSaved('Step order saved') },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : 'Failed to reorder steps')
       setOrdered(steps)
     },
   })
+
+  // Instructions save about a second after typing stops, and straight away on leaving the box.
+  // `sent` remembers the last value sent per step so a pause and then a blur don't save twice.
+  const instructionTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const sentInstruction = useRef(new Map<string, string>())
+  const pendingInstruction = useRef(new Map<string, () => void>())
+
+  function saveInstruction(step: ProcessStepDetail, raw: string): string | null {
+    instructionTimers.current.delete(step.id)
+    pendingInstruction.current.delete(step.id)
+    const value = oneLine(raw).trim()
+    const last = sentInstruction.current.get(step.id) ?? step.instruction
+    if (!value || value === last) return value || null
+    sentInstruction.current.set(step.id, value)
+    patchMutation.mutate({ stepId: step.id, body: { instruction: value } })
+    return value
+  }
+
+  function scheduleInstruction(step: ProcessStepDetail, raw: string) {
+    const timers = instructionTimers.current
+    const existing = timers.get(step.id)
+    if (existing) clearTimeout(existing)
+    const run = () => { saveInstruction(step, raw) }
+    pendingInstruction.current.set(step.id, run)
+    timers.set(step.id, setTimeout(run, INSTRUCTION_SAVE_DELAY_MS))
+  }
+
+  function flushInstruction(stepId: string) {
+    const timer = instructionTimers.current.get(stepId)
+    if (timer) clearTimeout(timer)
+    pendingInstruction.current.get(stepId)?.()
+  }
+
+  // Leaving the page (or closing the panel) mid-pause still saves what was typed
+  useEffect(() => {
+    const timers = instructionTimers.current
+    const pending = pendingInstruction.current
+    const flushAll = () => {
+      for (const t of timers.values()) clearTimeout(t)
+      for (const run of [...pending.values()]) run()
+    }
+    window.addEventListener('pagehide', flushAll)
+    return () => {
+      window.removeEventListener('pagehide', flushAll)
+      flushAll()
+    }
+  }, [])
+
+  // A refetch brings the saved text; forget what was sent so later edits compare against it
+  useEffect(() => {
+    for (const step of steps) {
+      if (sentInstruction.current.get(step.id) === step.instruction) sentInstruction.current.delete(step.id)
+    }
+  }, [steps])
 
   function reorder(fromId: string, toId: string) {
     if (fromId === toId) return
@@ -512,15 +575,12 @@ export function ProcessStepsPanel({
                       defaultValue={step.instruction}
                       disabled={isLocked}
                       aria-label="Step instruction"
-                      data-tip={isLocked ? undefined : 'Click to edit the instruction. Saves when you click away.'}
+                      data-tip={isLocked ? undefined : 'Click to edit the instruction. Saves by itself as you type.'}
+                      onInput={(e) => scheduleInstruction(step, e.currentTarget.value)}
                       onBlur={(e) => {
-                        const value = oneLine(e.target.value).trim()
-                        if (value && value !== step.instruction) {
-                          e.target.value = value
-                          patchMutation.mutate({ stepId: step.id, body: { instruction: value } })
-                        } else if (!value) {
-                          e.target.value = step.instruction
-                        }
+                        flushInstruction(step.id)
+                        const value = saveInstruction(step, e.target.value)
+                        e.target.value = value ?? (sentInstruction.current.get(step.id) ?? step.instruction)
                       }}
                       className="w-full px-2 py-1 text-sm border border-transparent rounded-md
                                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
