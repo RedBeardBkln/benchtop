@@ -1,12 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireApi } from '@/lib/auth/context'
 import { db } from '@/lib/db'
-import { formulationLines, processSteps } from '@/lib/db/schema'
+import { equipment, formulationLines, processSteps } from '@/lib/db/schema'
 import { and, eq, gt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { lossFields, lossFieldsError } from '@/lib/process-loss-fields'
 import { paramPatchError } from '@/lib/step-measurements'
 import { assertEquipmentOwned, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
+import { describeStepChanges, type StepSnapshot } from '@/lib/formulation-log'
+import { logFormulationChange } from '@/lib/formulation-log-server'
+
+type StepRow = typeof processSteps.$inferSelect
+
+// A step as the change log describes it, with its equipment's name
+async function snapshot(row: StepRow): Promise<StepSnapshot> {
+  let equipmentName: string | null = null
+  if (row.equipmentId) {
+    const [eq_] = await db.select({ name: equipment.name }).from(equipment).where(eq(equipment.id, row.equipmentId)).limit(1)
+    equipmentName = eq_?.name ?? null
+  }
+  return { ...row, params: (row.params ?? null) as Record<string, string> | null, equipmentName }
+}
 
 type Ctx = { params: Promise<{ id: string; stepId: string }> }
 
@@ -69,6 +83,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
   }
 
+  const [beforeRow] = await db
+    .select()
+    .from(processSteps)
+    .where(and(eq(processSteps.id, stepId), eq(processSteps.formulationId, id)))
+    .limit(1)
+  if (!beforeRow) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
   const [row] = await db
     .update(processSteps)
     .set(updates)
@@ -76,6 +97,11 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .returning()
 
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  const details = describeStepChanges(await snapshot(beforeRow), await snapshot(row))
+  if (details.length > 0) {
+    await logFormulationChange(ctx, id, { action: 'step', summary: `Edited step ${row.stepNo}`, details })
+  }
   return NextResponse.json(row)
 }
 
@@ -88,6 +114,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const loaded = await loadFormulationForEdit(ctx, id)
   if (!loaded.ok) return loaded.res
 
+  let removed: StepRow | null = null
   await db.transaction(async (tx) => {
     // Lines added after this step go back to the starting blend at their grams (the FK clears the step);
     // their stage % no longer has a step to be measured against. `pct` already holds their share of the batch.
@@ -102,6 +129,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
       .returning()
 
     if (!deleted) return
+    removed = deleted
 
     // Close the gap so remaining steps stay contiguous
     await tx
@@ -110,5 +138,9 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
       .where(and(eq(processSteps.formulationId, id), gt(processSteps.stepNo, deleted.stepNo)))
   })
 
+  const gone = removed as StepRow | null
+  if (gone) {
+    await logFormulationChange(ctx, id, { action: 'step', summary: `Deleted step ${gone.stepNo}`, details: [`Instruction: “${gone.instruction}”`] })
+  }
   return NextResponse.json({ ok: true })
 }

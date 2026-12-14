@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { formulationImports, formulationLines, formulations, processSteps } from '@/lib/db/schema'
 import { importDraftSchema, linesToSave, missingInfo } from '@/lib/formulation-import'
 import { assertIngredientsOwned, loadProjectForEdit, notFoundResponse } from '@/lib/tenancy'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 const bodySchema = z.object({
   draft: importDraftSchema,
@@ -73,5 +74,6 @@ export async function POST(req: NextRequest) {
     }
   })
 
+  await logFormulationChange(ctx, id, { action: 'created', summary: 'Created the formulation', details: ['Imported from a spreadsheet'] })
   return NextResponse.json({ formulationId: id }, { status: 201 })
 }

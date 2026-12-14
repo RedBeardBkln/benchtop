@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { formulationNfpPanels } from '@/lib/db/schema'
 import { getOwnedFormulation, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
 import { createSchema, panelColumns } from '@/lib/nfp-panel-api'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -68,5 +69,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })
     .returning(panelColumns)
 
+  await logFormulationChange(ctx, id, { action: 'panel', summary: 'Saved a Nutrition Facts panel', details: [`Panel: “${name}”`] })
   return NextResponse.json({ panel }, { status: 201 })
 }

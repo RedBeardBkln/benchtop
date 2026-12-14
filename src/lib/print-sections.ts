@@ -27,6 +27,18 @@ export function parsePrintSections(raw: string | string[] | undefined): PrintSec
   return sections.length > 0 ? sections : [...DEFAULT_PRINT_SECTIONS]
 }
 
+/**
+ * How process steps print: 'fields' (each step with its loss and the measurement boxes, blank ones
+ * to fill in at the bench) or 'instructions' (just the numbered instructions). Anything else is the
+ * default, 'fields'.
+ */
+export type StepPrintStyle = 'fields' | 'instructions'
+
+export function parseStepPrintStyle(raw: string | string[] | undefined): StepPrintStyle {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return value?.trim().toLowerCase() === 'instructions' ? 'instructions' : 'fields'
+}
+
 export function serializePrintSections(sections: PrintSection[]): string {
   return PRINT_SECTION_ORDER.filter(s => sections.includes(s)).join(',')
 }

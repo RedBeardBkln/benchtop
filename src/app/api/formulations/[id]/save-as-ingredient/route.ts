@@ -13,6 +13,7 @@ import { formatIngredientName } from '@/lib/ingredient-name'
 import { toLossStep } from '@/lib/process-loss'
 import { deriveIngredientFromFormulation, type SourceLine } from '@/lib/formulation-to-ingredient'
 import { getIngredientCosts } from '@/lib/costing-server'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -209,6 +210,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     return row
   })
 
+  await logFormulationChange(ctx, id, {
+    action: 'ingredient',
+    summary: existing ? 'Updated the ingredient saved from this formula' : 'Saved this formula as an ingredient',
+    details: [`Ingredient: “${ingredient.name}”`],
+  })
   return NextResponse.json(
     { ingredient, updated: !!existing, costKnown: derived.costPerKg != null },
     { status: existing ? 200 : 201 },

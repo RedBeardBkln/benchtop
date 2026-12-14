@@ -6,7 +6,7 @@ import { GripVertical, Plus, X, Loader2, ChevronDown, ChevronRight } from 'lucid
 import { toast } from 'sonner'
 import type { Equipment, ProcessStepDetail } from '@/lib/types'
 import { hasStepLoss, type LossType, type LossUnit } from '@/lib/process-loss'
-import { hasExtraMeasurements, type StepParams } from '@/lib/step-measurements'
+import { stepHasDetails, type StepParams } from '@/lib/step-measurements'
 import { SolidsMoistureFields, StepMeasurements } from '@/components/formulations/step-measurements'
 import { EquipmentManagerDialog } from '@/components/formulations/equipment-manager-dialog'
 import { Term } from '@/components/term'
@@ -265,6 +265,22 @@ function writeCollapsed(collapsed: boolean): void {
   try { window.localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0') } catch { /* storage unavailable */ }
 }
 
+// The last "Instructions only" / "Show details" choice, per browser: it decides how steps open when
+// a formula loads. With no choice saved, steps that have values open and the rest stay closed.
+const VIEW_KEY = 'processStepsView'
+type StepsView = 'instructions' | 'details'
+
+function readView(): StepsView | null {
+  try {
+    const v = window.localStorage.getItem(VIEW_KEY)
+    return v === 'instructions' || v === 'details' ? v : null
+  } catch { return null }
+}
+
+function writeView(view: StepsView): void {
+  try { window.localStorage.setItem(VIEW_KEY, view) } catch { /* storage unavailable */ }
+}
+
 // One small confirmation at the bottom of the screen for every saved change. A shared id makes a
 // quick run of saves replace the same toast instead of stacking them.
 const SAVED_TOAST = 'process-steps-saved'
@@ -323,14 +339,27 @@ export function ProcessStepsPanel({
     writeCollapsed(!collapsed)
   }
 
+  // Each step's open/closed state is decided once, the first time it's seen: steps with values open
+  // (unless "Instructions only" was the last choice; "Show details" opens them all). After that only
+  // the arrows and the view buttons change it, so a refetch never reopens a step you closed and
+  // clearing a value never snaps one shut.
+  const seenSteps = useRef(new Set<string>())
   useEffect(() => {
     setOrdered(steps)
-    // Steps with solids, shear or pressure open up (and stay open while you clear them)
-    const withValues = steps.filter(s => hasExtraMeasurements((s.params ?? {}) as StepParams)).map(s => s.id)
-    if (withValues.length > 0) {
-      setExpanded(prev => withValues.every(id => prev.has(id)) ? prev : new Set([...prev, ...withValues]))
-    }
+    const unseen = steps.filter(s => !seenSteps.current.has(s.id))
+    if (unseen.length === 0) return
+    for (const s of unseen) seenSteps.current.add(s.id)
+    const view = readView()
+    const open = view === 'instructions' ? [] : view === 'details' ? unseen : unseen.filter(stepHasDetails)
+    if (open.length > 0) setExpanded(prev => new Set([...prev, ...open.map(s => s.id)]))
   }, [steps])
+
+  function showAll(view: StepsView) {
+    setExpanded(view === 'details' ? new Set(ordered.map(s => s.id)) : new Set())
+    writeView(view)
+  }
+  const allClosed = ordered.length > 0 && ordered.every(s => !expanded.has(s.id))
+  const allOpen = ordered.length > 0 && ordered.every(s => expanded.has(s.id))
 
   // Shared list of equipment any step can pick from. Always treated as stale so it is re-fetched on
   // page load and tab focus: equipment added in another tab/formulation shows up here too.
@@ -510,19 +539,40 @@ export function ProcessStepsPanel({
 
   return (
     <div className="space-y-3">
-      <button
-        type="button"
-        onClick={toggleCollapsed}
-        aria-expanded={!collapsed}
-        data-tip={collapsed ? 'Shows the method steps, with their losses and measurements' : 'Hides the process steps (remembered in this browser)'}
-        className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 hover:text-gray-600 transition-colors"
-      >
-        {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-        Process steps
-        <span className="text-xs text-gray-400 font-normal">
-          ({ordered.length} step{ordered.length !== 1 ? 's' : ''})
-        </span>
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          data-tip={collapsed ? 'Shows the method steps, with their losses and measurements' : 'Hides the process steps (remembered in this browser)'}
+          className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 hover:text-gray-600 transition-colors"
+        >
+          {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          Process steps
+          <span className="text-xs text-gray-400 font-normal">
+            ({ordered.length} step{ordered.length !== 1 ? 's' : ''})
+          </span>
+        </button>
+        {!collapsed && ordered.length > 0 && (
+          <div role="group" aria-label="Process step view" className="inline-flex rounded-md border border-gray-200 text-xs overflow-hidden">
+            {([
+              ['instructions', 'Instructions only', allClosed, 'Closes every step to just its instruction. Remembered in this browser.'],
+              ['details', 'Show details', allOpen, 'Opens every step to show its loss, measurements and equipment. Remembered in this browser.'],
+            ] as const).map(([view, label, active, tip]) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => showAll(view)}
+                aria-pressed={active}
+                data-tip={tip}
+                className={`px-2 py-1 transition-colors ${active ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {!collapsed && ordered.length > 0 && (
         <div className="border border-gray-100 rounded-lg overflow-hidden divide-y divide-gray-50">
@@ -530,9 +580,9 @@ export function ProcessStepsPanel({
             const isBeingDragged = dragKey === step.id
             const isDropTarget = dragOverKey === step.id && dragKey !== step.id
             const p = (step.params ?? {}) as StepParams
-            // A step with solids, shear or pressure filled in stays open so the values aren't missed
-            const pinnedOpen = hasExtraMeasurements(p)
-            const isExpanded = pinnedOpen || expanded.has(step.id)
+            const isExpanded = expanded.has(step.id)
+            // Closed with values under it: the arrow is highlighted so they aren't missed
+            const hiddenValues = !isExpanded && stepHasDetails(step)
 
             return (
               <div
@@ -564,14 +614,15 @@ export function ProcessStepsPanel({
                   </div>
 
                   <button
-                    onClick={() => { if (!pinnedOpen) toggleExpanded(step.id) }}
+                    onClick={() => toggleExpanded(step.id)}
                     aria-expanded={isExpanded}
-                    aria-disabled={pinnedOpen}
-                    aria-label={isExpanded ? 'Hide more measurements' : 'Show more measurements'}
-                    data-tip={pinnedOpen
-                      ? 'Stays open while solids, moisture, shear or pressure has a value'
-                      : isExpanded ? 'Hides solids, moisture, shear and pressure' : 'Shows more measurements: solids and moisture (%), shear and pressure'}
-                    className={`pt-1 ${pinnedOpen ? 'text-gray-300 cursor-default' : 'text-gray-400 hover:text-gray-600'}`}
+                    aria-label={isExpanded ? 'Hide step details' : 'Show step details'}
+                    data-tip={isExpanded
+                      ? 'Hides this step’s loss, measurements and equipment, leaving just the instruction'
+                      : hiddenValues
+                        ? 'This step has values filled in. Shows its loss, measurements and equipment'
+                        : 'Shows this step’s loss, measurements and equipment'}
+                    className={`pt-1 ${hiddenValues ? 'text-blue-500 hover:text-blue-700' : 'text-gray-400 hover:text-gray-600'}`}
                   >
                     {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                   </button>
@@ -597,6 +648,7 @@ export function ProcessStepsPanel({
                                  disabled:bg-transparent"
                     />
 
+                    {isExpanded && (<>
                     <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                       <div className="space-y-0.5">
                         <span className="block text-[10px] text-gray-400">
@@ -620,8 +672,7 @@ export function ProcessStepsPanel({
                       />
                     </div>
 
-                    {isExpanded && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 pb-1 max-w-xl">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 pb-1 max-w-xl">
                         <SolidsMoistureFields
                           savedSolids={p.solids_pct ?? ''}
                           disabled={isLocked}
@@ -647,8 +698,7 @@ export function ProcessStepsPanel({
                             />
                           </div>
                         ))}
-                      </div>
-                    )}
+                    </div>
 
                     {showFlow && stages?.[step.id] && (
                       <div className="px-2 text-[11px] text-gray-500">
@@ -665,6 +715,7 @@ export function ProcessStepsPanel({
                         )}
                       </div>
                     )}
+                    </>)}
                   </div>
 
                   {!isLocked && (

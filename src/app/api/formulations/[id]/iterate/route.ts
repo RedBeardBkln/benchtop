@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireApi } from '@/lib/auth/context'
 import { loadFormulationForEdit } from '@/lib/tenancy'
 import { duplicateFormulation } from '@/lib/duplicate-formulation'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -18,6 +19,7 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
 
   try {
     const created = await duplicateFormulation(source, { kind: 'iteration' })
+    await logFormulationChange(ctx, created.id, { action: 'created', summary: `Created v${created.version} from v${source.version}` })
     return NextResponse.json(created, { status: 201 })
   } catch (err) {
     // Unique (family_id, version) violation: two iterations were created at once

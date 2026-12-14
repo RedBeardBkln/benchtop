@@ -6,6 +6,7 @@ import { eq, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getOwnedFormulation, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
 import { computeDepletions, loadBatchLines } from '@/lib/batch-depletion'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -59,6 +60,12 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     return run
   })
 
+  const batchG = lines.reduce((t, l) => t + parseFloat(l.weightG), 0) * multiplier
+  await logFormulationChange(ctx, id, {
+    action: 'batch',
+    summary: 'Logged a production run',
+    details: [`Batch: ${Number(batchG.toFixed(2))} g (×${multiplier})`, ...(notes ? [`Notes: “${notes}”`] : [])],
+  })
   return NextResponse.json({ batchRunId: result.id, depletions })
 }
 

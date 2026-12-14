@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { complementPct, hasExtraMeasurements, paramPatchError, stepMeasurementBoxes } from './step-measurements'
+import { complementPct, paramPatchError, stepHasDetails, stepMeasurementBoxes } from './step-measurements'
 
 describe('solids and moisture', () => {
   it('always add up to 100', () => {
@@ -28,14 +28,21 @@ describe('solids and moisture', () => {
   })
 })
 
-describe('hasExtraMeasurements', () => {
-  it('is true when solids, shear or pressure has a value', () => {
-    expect(hasExtraMeasurements({ solids_pct: '25' })).toBe(true)
-    expect(hasExtraMeasurements({ shear: 'high' })).toBe(true)
-    expect(hasExtraMeasurements({ pressure: '2 bar' })).toBe(true)
+describe('stepHasDetails', () => {
+  const bare = { lossType: null, loss2Type: null, equipmentId: null, params: {} }
+  it('is false for a step with only an instruction', () => {
+    expect(stepHasDetails(bare)).toBe(false)
+    expect(stepHasDetails({ ...bare, params: null })).toBe(false)
+    expect(stepHasDetails({ ...bare, params: { ph: ' ', notes: '' } })).toBe(false)
   })
-  it('is false when they are empty, whatever else is set', () => {
-    expect(hasExtraMeasurements({})).toBe(false)
-    expect(hasExtraMeasurements({ solids_pct: ' ', ph: '4.2', temp_c: '80' })).toBe(false)
+  it('is true with a loss or equipment', () => {
+    expect(stepHasDetails({ ...bare, lossType: 'moisture' })).toBe(true)
+    expect(stepHasDetails({ ...bare, loss2Type: 'production' })).toBe(true)
+    expect(stepHasDetails({ ...bare, equipmentId: 'e1' })).toBe(true)
+  })
+  it('is true with any measurement filled in', () => {
+    expect(stepHasDetails({ ...bare, params: { ph: '4.2' } })).toBe(true)
+    expect(stepHasDetails({ ...bare, params: { solids_pct: '25' } })).toBe(true)
+    expect(stepHasDetails({ ...bare, params: { notes: 'Stir well' } })).toBe(true)
   })
 })

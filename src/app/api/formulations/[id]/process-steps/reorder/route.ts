@@ -5,6 +5,8 @@ import { processSteps } from '@/lib/db/schema'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { loadFormulationForEdit } from '@/lib/tenancy'
+import { describeStepReorder } from '@/lib/formulation-log'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -25,6 +27,10 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   if (!loaded.ok) return loaded.res
 
   const { order } = parsed.data
+  const before = await db
+    .select({ id: processSteps.id, stepNo: processSteps.stepNo, instruction: processSteps.instruction })
+    .from(processSteps)
+    .where(eq(processSteps.formulationId, id))
 
   await db.transaction(async (tx) => {
     // Two passes avoid transient step_no collisions if the DB enforces uniqueness later
@@ -48,5 +54,9 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     .where(eq(processSteps.formulationId, id))
     .orderBy(processSteps.stepNo)
 
+  const moved = describeStepReorder(before, order)
+  if (moved.length > 0) {
+    await logFormulationChange(ctx, id, { action: 'step', summary: 'Reordered the process steps', details: moved })
+  }
   return NextResponse.json(steps)
 }

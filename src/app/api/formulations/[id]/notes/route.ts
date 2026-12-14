@@ -5,6 +5,7 @@ import { formulationNotes } from '@/lib/db/schema'
 import { desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getOwnedFormulation, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -53,5 +54,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })
     .returning()
 
+  await logFormulationChange(ctx, id, { action: 'note', summary: 'Added a note', details: [`Note: “${row.body.length > 120 ? `${row.body.slice(0, 119)}…` : row.body}”`] })
   return NextResponse.json({ ...row, mine: true }, { status: 201 })
 }

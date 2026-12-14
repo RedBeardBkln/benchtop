@@ -5,6 +5,7 @@ import { formulationNotes } from '@/lib/db/schema'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { isUuid, loadFormulationForEdit, notFoundResponse } from '@/lib/tenancy'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string; noteId: string }> }
 
@@ -40,6 +41,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .where(ownNote(id, noteId, ctx.user.id))
     .returning()
   if (!row) return notFoundResponse('Note not found, or not yours to edit')
+  await logFormulationChange(ctx, id, { action: 'note', summary: 'Edited a note', details: [`Note: “${row.body.length > 120 ? `${row.body.slice(0, 119)}…` : row.body}”`] })
 
   return NextResponse.json({ ...row, mine: true })
 }
@@ -60,6 +62,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     .where(ownNote(id, noteId, ctx.user.id))
     .returning({ id: formulationNotes.id })
   if (!row) return notFoundResponse('Note not found, or not yours to delete')
+  await logFormulationChange(ctx, id, { action: 'note', summary: 'Deleted a note' })
 
   return NextResponse.json({ ok: true })
 }

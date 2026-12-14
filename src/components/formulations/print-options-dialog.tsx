@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { PrintSection } from '@/lib/print-sections'
+import type { PrintSection, StepPrintStyle } from '@/lib/print-sections'
 
 type Option = {
   key: PrintSection
@@ -25,8 +25,9 @@ export function PrintOptionsDialog({
   hasLines: boolean
   hasNotes: boolean
   onClose: () => void
-  onConfirm: (sections: PrintSection[]) => void
+  onConfirm: (sections: PrintSection[], stepStyle: StepPrintStyle) => void
 }) {
+  const [stepStyle, setStepStyle] = useState<StepPrintStyle>('fields')
   const [checked, setChecked] = useState<Record<PrintSection, boolean>>({
     formulation: true,
     process: hasSteps,
@@ -45,7 +46,7 @@ export function PrintOptionsDialog({
     {
       key: 'process',
       label: 'Process steps',
-      hint: 'Ordered steps with parameters',
+      hint: 'The method, in order',
       disabledHint: hasSteps ? undefined : 'No process steps defined',
     },
     {
@@ -83,7 +84,7 @@ export function PrintOptionsDialog({
         className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-5 space-y-4"
         onSubmit={e => {
           e.preventDefault()
-          if (canPrint) onConfirm(selected)
+          if (canPrint) onConfirm(selected, stepStyle)
         }}
       >
         <h3 className="text-base font-semibold text-gray-900">Print formulation</h3>
@@ -92,23 +93,45 @@ export function PrintOptionsDialog({
           {options.map(o => {
             const disabled = !!o.disabledHint
             return (
-              <label
-                key={o.key}
-                data-tip={o.disabledHint ? `Unavailable: ${o.disabledHint.toLowerCase()}.` : undefined}
-                className={`flex items-start gap-2 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-              >
-                <input
-                  type="checkbox"
-                  className="rounded border-gray-300 mt-0.5"
-                  checked={checked[o.key] && !disabled}
-                  disabled={disabled}
-                  onChange={e => setChecked(prev => ({ ...prev, [o.key]: e.target.checked }))}
-                />
-                <span>
-                  <span className="text-sm text-gray-800 block">{o.label}</span>
-                  <span className="text-xs text-gray-400 block">{o.disabledHint ?? o.hint}</span>
-                </span>
-              </label>
+              <div key={o.key}>
+                <label
+                  data-tip={o.disabledHint ? `Unavailable: ${o.disabledHint.toLowerCase()}.` : undefined}
+                  className={`flex items-start gap-2 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="rounded border-gray-300 mt-0.5"
+                    checked={checked[o.key] && !disabled}
+                    disabled={disabled}
+                    onChange={e => setChecked(prev => ({ ...prev, [o.key]: e.target.checked }))}
+                  />
+                  <span>
+                    <span className="text-sm text-gray-800 block">{o.label}</span>
+                    <span className="text-xs text-gray-400 block">{o.disabledHint ?? o.hint}</span>
+                  </span>
+                </label>
+                {/* Outside the checkbox's label, so picking a style never unticks the section */}
+                {o.key === 'process' && checked.process && !disabled && (
+                  <div role="radiogroup" aria-label="How to print process steps" className="mt-1.5 ml-6 space-y-1">
+                    {([
+                      ['fields', 'With measurement fields', 'Each step’s loss and boxes for time, temperature, pH and more, blank ones to fill in at the bench'],
+                      ['instructions', 'Instructions only', 'Just the numbered steps'],
+                    ] as const).map(([value, label, tip]) => (
+                      <label key={value} data-tip={tip} className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="stepStyle"
+                          value={value}
+                          checked={stepStyle === value}
+                          onChange={() => setStepStyle(value)}
+                          className="border-gray-300"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
             )
           })}
         </div>

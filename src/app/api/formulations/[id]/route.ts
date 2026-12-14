@@ -10,6 +10,8 @@ import { z } from 'zod'
 import { getOwnedFormulation, loadFormulationForEdit, notFoundResponse, projectLevel } from '@/lib/tenancy'
 import { canEditLibrary as canEditLibraryAccess } from '@/lib/team-access'
 import { WEIGHT_UNITS } from '@/lib/weight-units'
+import { describeHeaderChanges, headerSummary } from '@/lib/formulation-log'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -217,6 +219,18 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       .update(formulations)
       .set(familyUpdates)
       .where(and(eq(formulations.familyId, row.familyId), eq(formulations.accountId, ctx.account.id)))
+  }
+
+  const before = loaded.formulation
+  const changes = describeHeaderChanges(
+    before,
+    { ...d, iterationNote: d.iterationNote === undefined ? undefined : d.iterationNote?.trim() || null },
+    before.status === 'locked',
+    before.archivedAt != null,
+    before.iterationArchivedAt != null,
+  )
+  if (changes.length > 0) {
+    await logFormulationChange(ctx, id, { action: 'details', summary: headerSummary(changes), details: changes })
   }
 
   return NextResponse.json(row)

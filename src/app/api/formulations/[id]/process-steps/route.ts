@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { lossFields, lossFieldsError } from '@/lib/process-loss-fields'
 import { paramPatchError } from '@/lib/step-measurements'
 import { assertEquipmentOwned, getOwnedFormulation, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
+import { lossText } from '@/lib/formulation-log'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -80,5 +82,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })
     .returning()
 
+  const loss = lossText(row)
+  await logFormulationChange(ctx, id, {
+    action: 'step',
+    summary: `Added step ${row.stepNo}`,
+    details: [`Instruction: “${row.instruction}”`, ...(loss !== 'none' ? [`Loss: ${loss}`] : [])],
+  })
   return NextResponse.json(row, { status: 201 })
 }

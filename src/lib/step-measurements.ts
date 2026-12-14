@@ -58,9 +58,19 @@ export function complementPct(raw: string): string {
   return trimNumber(100 - n, 2)
 }
 
-/** Whether the step has any of the measurements kept under its expander (so it should stay open) */
-export function hasExtraMeasurements(p: StepParams): boolean {
-  return [p.solids_pct, p.shear, p.pressure].some(v => v != null && v.trim() !== '')
+/**
+ * Whether anything is filled in under a step's arrow: a loss, equipment or any measurement. Such a
+ * step opens when the formula loads, so its values aren't missed.
+ */
+export function stepHasDetails(step: {
+  lossType?: string | null
+  loss2Type?: string | null
+  equipmentId?: string | null
+  params?: unknown
+}): boolean {
+  if (step.lossType || step.loss2Type || step.equipmentId) return true
+  const p = step.params && typeof step.params === 'object' ? (step.params as Record<string, unknown>) : {}
+  return Object.values(p).some(v => (typeof v === 'string' ? v.trim() !== '' : v != null))
 }
 
 const TIME_OF_DAY_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/

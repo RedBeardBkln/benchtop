@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireApi } from '@/lib/auth/context'
 import { db } from '@/lib/db'
-import { formulationLines, formulations, processSteps } from '@/lib/db/schema'
-import { and, eq } from 'drizzle-orm'
+import { formulationLines, formulations, ingredients, processSteps } from '@/lib/db/schema'
+import { and, eq, inArray } from 'drizzle-orm'
+import { describeLineChanges } from '@/lib/formulation-log'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 import { z } from 'zod'
 import { hasValidWeightPrecision } from '@/lib/weight'
 import { WEIGHT_UNITS } from '@/lib/weight-units'
@@ -64,6 +66,14 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     if ([...stepIds].some(s => !ownIds.has(s))) return notFoundResponse('Process step not found')
   }
 
+  // What the formula held before, for the change log
+  const before = await db
+    .select({ ingredientId: formulationLines.ingredientId, name: ingredients.name, weightG: formulationLines.weightG })
+    .from(formulationLines)
+    .innerJoin(ingredients, eq(formulationLines.ingredientId, ingredients.id))
+    .where(eq(formulationLines.formulationId, id))
+    .orderBy(formulationLines.position)
+
   await db.transaction(async tx => {
     await tx.delete(formulationLines).where(eq(formulationLines.formulationId, id))
 
@@ -99,6 +109,21 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
       .set({ updatedAt: new Date() })
       .where(and(eq(formulations.id, id), eq(formulations.accountId, ctx.account.id)))
   })
+
+  const afterIds = [...new Set(lines.map(l => l.ingredientId))]
+  const nameRows = afterIds.length > 0
+    ? await db.select({ id: ingredients.id, name: ingredients.name }).from(ingredients).where(inArray(ingredients.id, afterIds))
+    : []
+  const nameOf = new Map(nameRows.map(r => [r.id, r.name]))
+  const details = describeLineChanges(
+    before.map(l => ({ ingredientId: l.ingredientId, name: l.name, weightG: Number(l.weightG) })),
+    [...lines].sort((a, b) => a.position - b.position)
+      .map(l => ({ ingredientId: l.ingredientId, name: nameOf.get(l.ingredientId) ?? 'an ingredient', weightG: l.weightG })),
+  )
+  // A save that only changed how amounts are shown (units, decimals) isn't a change to the formula
+  if (details.length > 0) {
+    await logFormulationChange(ctx, id, { action: 'lines', summary: 'Saved changes to the formula', details })
+  }
 
   return NextResponse.json({ ok: true, lineCount: lines.length })
 }

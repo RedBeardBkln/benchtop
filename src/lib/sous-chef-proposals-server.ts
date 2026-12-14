@@ -8,6 +8,7 @@ import {
   planChanges, type Plan, type PlanState, type ProposalChanges, type ProposalPreview, type ProposalStatus,
   type ProposalView, type SaveAs,
 } from '@/lib/sous-chef-proposals'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 // Sous Chef's proposed formulation changes: stored by the propose_formulation_change tool, shown in
 // the chat as an approval card, and applied only when the person approves (POST
@@ -213,7 +214,23 @@ export async function decideProposal(scope: Scope, id: string, d: Decision): Pro
   try {
     const result = await applyPlan(row.id, target.f, planned.plan, changes, planned.preview)
     if (!result) return { ok: false, status: 409, error: 'This change was already decided.' }
-    return { ok: true, view: await viewOf(result) }
+    const view = await viewOf(result)
+    const p = planned.preview
+    await logFormulationChange(scope, view.resultFormulationId ?? row.formulationId, {
+      action: 'sous_chef',
+      summary: p.newIteration ? 'Saved a Sous Chef suggestion as a new iteration' : 'Applied a Sous Chef suggestion',
+      details: [
+        `Suggestion: “${p.summary}”`,
+        ...p.details.map(d => `${d.label}: ${d.from ?? 'none'} → ${d.to ?? 'none'}`),
+        ...p.lines.map(l => l.change === 'added' ? `Added ${l.ingredient} (${l.toG ?? 0} g)`
+          : l.change === 'removed' ? `Removed ${l.ingredient} (${l.fromG ?? 0} g)`
+          : `${l.ingredient}: ${l.fromG ?? 0} g → ${l.toG ?? 0} g`),
+        ...p.steps.map(s => s.change === 'added' ? `Added step ${s.to?.no}: “${s.to?.text}”`
+          : s.change === 'removed' ? `Removed step ${s.from?.no}: “${s.from?.text}”`
+          : `Changed step ${s.to?.no ?? s.from?.no}`),
+      ],
+    })
+    return { ok: true, view }
   } catch (err) {
     console.error('[sous-chef] applying proposal failed:', err)
     return { ok: false, status: 500, error: 'The change couldn’t be saved. Nothing was changed; try again.' }
@@ -382,6 +399,7 @@ async function revertProposal(scope: Scope, row: ProposalRow, force: boolean): P
       return claimed
     })
     if (!reverted) return { ok: false, status: 409, error: 'This change was already reverted.', view: await viewOf(row) }
+    await logFormulationChange(scope, f.id, { action: 'sous_chef', summary: 'Reverted a Sous Chef suggestion', details: ['Put back as it was before the change'] })
     return { ok: true, view: await viewOf(reverted) }
   } catch (err) {
     if (err instanceof RevertRefused) return { ok: false, status: 409, error: err.message }

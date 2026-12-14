@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import {
   ArrowLeft, Save, Plus, X, Trash2, ChevronDown, ChevronUp, ChevronRight, Lock,
   Database, ArrowLeftRight, GitBranch, Target, CheckCircle2, XCircle, AlertCircle,
-  GripVertical, ArrowDownNarrowWide, Zap, Archive, Unlock, Edit2, FileText, Printer, PackagePlus, RotateCcw,
+  GripVertical, ArrowDownNarrowWide, Zap, Archive, Unlock, Edit2, FileText, Printer, PackagePlus, RotateCcw, History,
   MoreHorizontal, Copy,
 } from 'lucide-react'
 import type { FormulationDetail, IngredientDetail, IngredientListRow, Nutrient, ProjectTarget } from '@/lib/types'
@@ -32,7 +32,7 @@ import {
 } from '@/lib/pct-display'
 import { CATEGORY_ORDER, evaluateTargets, fmtBasis, fmtRequirement, type ValidationStatus } from '@/lib/target-validation'
 import { withUnit } from '@/lib/units'
-import { serializePrintSections, type PrintSection } from '@/lib/print-sections'
+import { serializePrintSections, type PrintSection, type StepPrintStyle } from '@/lib/print-sections'
 import type { SolverResult } from '@/lib/solver'
 import { IngredientSidePanel } from '@/components/ingredients/ingredient-side-panel'
 import { ProcessStepsPanel } from '@/components/formulations/process-steps-panel'
@@ -76,6 +76,7 @@ import { PrintOptionsDialog } from '@/components/formulations/print-options-dial
 import { CogsPanel } from '@/components/formulations/cogs-panel'
 import { SolverBoundsDialog } from '@/components/formulations/solver-bounds-dialog'
 import { CompareVersionsDialog } from '@/components/formulations/compare-versions-dialog'
+import { ChangeLogDialog } from '@/components/formulations/change-log-dialog'
 import { BatchHistoryPanel, batchRunsKey } from '@/components/formulations/batch-history-panel'
 import { usePreferences } from '@/lib/use-preferences'
 import { useSousChefUnsavedGuard } from '@/components/sous-chef/sous-chef-session'
@@ -453,6 +454,7 @@ export function FormulationGrid({ id }: { id: string }) {
   const [nameEdit, setNameEdit] = useState('')
   const [showNfpDialog, setShowNfpDialog] = useState(false)
   const [showPrintDialog, setShowPrintDialog] = useState(false)
+  const [showChangeLog, setShowChangeLog] = useState(false)
   const [showNewFormulation, setShowNewFormulation] = useState(false)
   const [newFormulationName, setNewFormulationName] = useState('')
   const [showCompleteBatch, setShowCompleteBatch] = useState(false)
@@ -991,12 +993,13 @@ export function FormulationGrid({ id }: { id: string }) {
   }
 
   // window.open must stay synchronous inside this click handler (popup blockers)
-  function handlePrintConfirm(sections: PrintSection[]) {
+  function handlePrintConfirm(sections: PrintSection[], stepStyle: StepPrintStyle = 'fields') {
     setShowPrintDialog(false)
     if (isDirty) {
       toast.warning('Showing last saved version — save your changes to include them in the printout')
     }
-    window.open(`/formulations/${id}/print?sections=${serializePrintSections(sections)}`, '_blank')
+    const steps = stepStyle === 'instructions' && sections.includes('process') ? '&steps=instructions' : ''
+    window.open(`/formulations/${id}/print?sections=${serializePrintSections(sections)}${steps}`, '_blank')
   }
 
   /**
@@ -1582,6 +1585,14 @@ export function FormulationGrid({ id }: { id: string }) {
                       className="w-full flex items-center gap-2 text-left px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
                     >
                       <Printer size={13} className="shrink-0 text-gray-400" /> Print
+                    </button>
+                    <button
+                      role="menuitem"
+                      onClick={() => { setShowOptionsMenu(false); setShowChangeLog(true) }}
+                      data-tip="Every change to this formulation since it was created: who made it, what changed and when, across all iterations"
+                      className="w-full flex items-center gap-2 text-left px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
+                    >
+                      <History size={13} className="shrink-0 text-gray-400" /> Change log
                     </button>
                   </div>
                   {!readOnly && (
@@ -2691,6 +2702,9 @@ export function FormulationGrid({ id }: { id: string }) {
         )
       })()}
 
+      {showChangeLog && (
+        <ChangeLogDialog formulationId={id} currentVersion={data.version} onClose={() => setShowChangeLog(false)} />
+      )}
       {showNfpDialog && calcResult && (
         <NfpDialog
           formulationId={id}

@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { formulationNfpPanels } from '@/lib/db/schema'
 import { isUuid, notFoundResponse, loadFormulationForEdit } from '@/lib/tenancy'
 import { createSchema, panelColumns } from '@/lib/nfp-panel-api'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string; panelId: string }> }
 
@@ -39,6 +40,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     .returning(panelColumns)
 
   if (!panel) return notFoundResponse()
+  await logFormulationChange(auth.ctx, id, { action: 'panel', summary: 'Updated a saved Nutrition Facts panel', details: [`Panel: “${name}”`] })
   return NextResponse.json({ panel })
 }
 
@@ -58,5 +60,6 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     .returning({ id: formulationNfpPanels.id })
 
   if (deleted.length === 0) return notFoundResponse()
+  await logFormulationChange(auth.ctx, id, { action: 'panel', summary: 'Deleted a saved Nutrition Facts panel' })
   return NextResponse.json({ ok: true })
 }

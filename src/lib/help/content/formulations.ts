@@ -21,7 +21,7 @@ export const formulations: HelpSection = {
           items: [
             { term: '← Project name', text: 'Takes you back to the project.' },
             { term: 'Name and version', text: 'The formulation’s name, its version (such as `v2`), a box to describe this version, the mode (**Ground up** or **Reverse**) and status (**draft** or **locked**).' },
-            { term: 'Buttons (top right)', text: '`Save`, `Solve`, `Save as ingredient`, `NFP`, `Log production` and, for reverse formulations, `Reverse wizard`. `Options` holds **Duplicate**, `Finalize & lock` / `Unlock for editing`, `Print` and **Archive**. Some only appear when they apply.' },
+            { term: 'Buttons (top right)', text: '`Save`, `Solve`, `Save as ingredient`, `NFP`, `Log production` and, for reverse formulations, `Reverse wizard`. `Options` holds **Duplicate**, `Finalize & lock` / `Unlock for editing`, `Print`, `Change log` and **Archive**. Some only appear when they apply.' },
             { term: 'Gray settings bar', text: '**Batch (g)**, **Serving (g)** and **Yield**.' },
             { term: 'Formula / COGS tabs', text: 'Only if you turned on COGS in [Preferences](/settings/preferences).' },
             { term: 'Ingredient grid', text: 'The recipe itself: each ingredient with its weight, percentage and nutrients.' },
@@ -308,6 +308,10 @@ export const formulations: HelpSection = {
           type: 'p',
           text: 'Steps save by themselves as soon as you click out of a field; there’s no Save button for them. Drag a step by its handle to reorder it, or click its **X** to delete it (no confirmation).',
         },
+        {
+          type: 'p',
+          text: 'Click the small arrow beside a step to show or hide everything except its instruction: its loss, measurements and equipment. A step with values filled in opens when you load the formula, and its arrow turns blue while it’s closed. Use **Instructions only** or **Show details** at the top of the steps to close or open them all at once; Benchtop remembers that choice in your browser for next time.',
+        },
         { type: 'h', text: 'Two kinds of loss' },
         {
           type: 'terms',
@@ -340,7 +344,7 @@ export const formulations: HelpSection = {
         { type: 'h', text: 'Recording measurements at the bench' },
         {
           type: 'p',
-          text: 'Each step has boxes for **Start** and **End** time, **pH** (0–14), **Temp (°C)** and **Temp (°F)** (type one and the other fills in), **Time (hh:mm:ss)**, **Speed**, **Equipment** and **Notes**. Click the small arrow on a step for **Solids (%)**, **Shear** and **Pressure**.',
+          text: 'Open a step with its small arrow to see its boxes: **Start** and **End** time, **pH** (0–14), **Temp (°C)** and **Temp (°F)** (type one and the other fills in), **Time (hh:mm:ss)**, **Speed**, **Equipment** and **Notes**, plus **Solids (%)** and **Moisture (%)** (they always add up to 100%, so typing one fills in the other), **Shear** and **Pressure**.',
         },
         {
           type: 'tip',
@@ -422,6 +426,11 @@ export const formulations: HelpSection = {
         {
           type: 'p',
           text: 'When a version is approved, click `Options` → `Finalize & lock`, then confirm with `Finalize & lock`. Any unsaved changes are saved first, then it becomes **locked** so nobody changes it by accident. You can still print it, make Nutrition Facts panels, duplicate it, log production and save it as an ingredient. To change it, either click `Options` → `Unlock for editing` (`Yes, unlock`) or, better, make a **New iteration** so the approved version stays as it was.',
+        },
+        { type: 'h', text: 'Seeing who changed what' },
+        {
+          type: 'p',
+          text: 'Click `Options` → `Change log` to see every change to the formulation since it was created, newest first: who made it, when, which version it was on, and what changed (for example **Sugar: 100 g → 120 g**, **Added step 3** or **pH: none → 4.2**). Choose `All iterations` or just the version you have open. Quick saves in a row, like typing a step instruction, are shown as one change. Changes made before the log started recording details show only the kind of change, who made it and when.',
         },
         { type: 'h', text: 'Renaming and archiving' },
         {
@@ -531,7 +540,7 @@ export const formulations: HelpSection = {
         },
         {
           type: 'tip',
-          text: 'Process steps print with **empty boxes** for start and end time, pH, temperature, time, speed and equipment, so the person at the bench can fill them in by hand.',
+          text: 'Under **Process steps** in the Print dialog, choose **With measurement fields** to print each step with its loss and **empty boxes** for start and end time, pH, temperature, time, speed and equipment, so the person at the bench can fill them in by hand. Choose **Instructions only** for just the numbered method.',
         },
       ],
     },
@@ -788,6 +797,10 @@ export const formulations: HelpSection = {
       a: 'You can’t delete them, but you can archive a formulation from `Options` (all versions at once) and `Restore` it later from the project’s **Archived** list. To set aside just one version, choose `Archive vN only` from the `Options` menu; restore it with `Restore iteration` on that version.',
     },
     {
+      q: 'Can I see who changed a formulation, and what they changed?',
+      a: 'Yes. Click `Options` → `Change log`. It lists every change since the formulation was created, across all its versions, with who made it, when and what changed.',
+    },
+    {
       q: 'Can I compare two versions side by side?',
       a: 'Yes. Click `Compare` next to the version dropdown and pick the two versions. It compares what was last saved in each, so save first if you’ve made changes.',
     },
@@ -885,7 +898,7 @@ export const formulations: HelpSection = {
     },
     {
       q: 'Can I record pH, temperature and mixing time?',
-      a: 'Yes. Every process step has boxes for start and end time, pH, temperature (°C or °F), time, speed, equipment and notes, plus solids and moisture (%), shear and pressure under the step’s arrow. Solids and moisture always add up to 100%, so typing one fills in the other, and a step with any of these filled in stays open.',
+      a: 'Yes. Every process step has boxes for start and end time, pH, temperature (°C or °F), time, speed, equipment and notes, plus solids and moisture (%), shear and pressure. They’re under the step’s arrow; a step with values filled in opens when you load the formula. Solids and moisture always add up to 100%, so typing one fills in the other.',
     },
   ],
 }

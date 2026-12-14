@@ -17,7 +17,7 @@ import {
   readPctDecimals, readAmountDecimals, lineDecimals,
 } from '@/lib/pct-display'
 import { CATEGORY_ORDER, evaluateTargets, fmtBasis, fmtRequirement, type ValidationStatus } from '@/lib/target-validation'
-import type { PrintSection } from '@/lib/print-sections'
+import type { PrintSection, StepPrintStyle } from '@/lib/print-sections'
 import { formulationFileName } from '@/lib/download-name'
 import { Logo } from '@/components/logo'
 import { CompanyLogo } from '@/components/company-logo'
@@ -40,7 +40,13 @@ const STATUS_LABEL: Record<ValidationStatus, string> = {
 
 const SECTION_HEADING = 'text-sm font-semibold text-gray-900 mb-2 pb-1 border-b border-gray-300 print:break-after-avoid'
 
-export function FormulationPrintView({ id, sections }: { id: string; sections: PrintSection[] }) {
+export function FormulationPrintView({ id, sections, stepStyle = 'fields' }: {
+  id: string
+  sections: PrintSection[]
+  /** 'instructions' prints just the numbered steps (and what's added after them), no losses or boxes */
+  stepStyle?: StepPrintStyle
+}) {
+  const instructionsOnly = stepStyle === 'instructions'
   const showFormulation = sections.includes('formulation')
   const showProcess = sections.includes('process')
   const showNutrients = sections.includes('nutrients')
@@ -270,7 +276,7 @@ export function FormulationPrintView({ id, sections }: { id: string; sections: P
         {showProcess && sortedSteps.length > 0 && (
           <div className="mb-6">
             <h2 className="text-sm font-semibold text-gray-900 mb-2 pb-1 border-b border-gray-300">Process steps</h2>
-            <ol className="space-y-3">
+            <ol className={instructionsOnly ? 'space-y-1.5' : 'space-y-3'}>
               {sortedSteps.map((step, i) => {
                 const p = (step.params ?? {}) as StepParams
                 const boxes = stepMeasurementBoxes(p, step.equipmentName)
@@ -281,19 +287,20 @@ export function FormulationPrintView({ id, sections }: { id: string; sections: P
                       <span className="font-medium text-gray-500 tabular-nums">{i + 1}.</span>
                       <div className="flex-1">
                         <p>{step.instruction}</p>
-                        {lossLabel && <p className="mt-0.5 text-xs text-gray-500">{lossLabel}</p>}
+                        {!instructionsOnly && lossLabel && <p className="mt-0.5 text-xs text-gray-500">{lossLabel}</p>}
                         {(() => {
+                          // Kept in the instructions-only printout too: adding an ingredient is part of the method
                           const added = sortedLines.filter(l => stageIndex(l.addedAfterStepId, lossSteps) === i)
                           if (added.length === 0) return null
                           return (
                             <p className="mt-0.5 text-xs text-gray-700">
-                              {formatGramsIn(processYield.massAfterStepG[i], columnUnit)} leaves this step. Then add:{' '}
+                              {!instructionsOnly && `${formatGramsIn(processYield.massAfterStepG[i], columnUnit)} leaves this step. `}Then add:{' '}
                               {added.map(l => `${l.ingredientName} ${formatGramsIn(parseFloat(l.weightG), columnUnit)}`).join(', ')}
                             </p>
                           )
                         })()}
-                        {/* Always printed; empty boxes are for writing in measurements at the bench */}
-                        <div className="mt-1.5 grid grid-cols-12 gap-x-2 gap-y-1.5">
+                        {/* Printed unless instructions only; empty boxes are for writing in measurements at the bench */}
+                        {!instructionsOnly && <div className="mt-1.5 grid grid-cols-12 gap-x-2 gap-y-1.5">
                           {boxes.map(box => (
                             <div key={box.label} className={COL_SPAN[box.span]}>
                               <div className="text-[10px] uppercase tracking-wide text-gray-500">{box.label}</div>
@@ -304,7 +311,7 @@ export function FormulationPrintView({ id, sections }: { id: string; sections: P
                               </div>
                             </div>
                           ))}
-                        </div>
+                        </div>}
                       </div>
                     </div>
                   </li>

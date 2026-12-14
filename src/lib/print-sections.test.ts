@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PRINT_SECTIONS, parsePrintSections, serializePrintSections } from './print-sections'
+import { DEFAULT_PRINT_SECTIONS, parsePrintSections, parseStepPrintStyle, serializePrintSections } from './print-sections'
+
+describe('parseStepPrintStyle', () => {
+  it('prints instructions only when asked', () => {
+    expect(parseStepPrintStyle('instructions')).toBe('instructions')
+    expect(parseStepPrintStyle(['instructions'])).toBe('instructions')
+  })
+  it('prints the measurement fields otherwise', () => {
+    expect(parseStepPrintStyle(undefined)).toBe('fields')
+    expect(parseStepPrintStyle('fields')).toBe('fields')
+    expect(parseStepPrintStyle('bogus')).toBe('fields')
+  })
+})
 
 describe('parsePrintSections', () => {
   it('returns sections in print order, notes last', () => {

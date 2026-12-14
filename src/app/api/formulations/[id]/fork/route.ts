@@ -3,6 +3,7 @@ import { requireApi } from '@/lib/auth/context'
 import { loadFormulationForEdit } from '@/lib/tenancy'
 import { duplicateFormulation } from '@/lib/duplicate-formulation'
 import { z } from 'zod'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -33,5 +34,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   }
 
   const created = await duplicateFormulation(source, { kind: 'formulation', name })
+  await Promise.all([
+    logFormulationChange(ctx, created.id, { action: 'created', summary: 'Created the formulation', details: [`Copied from “${source.name}” v${source.version}`] }),
+    logFormulationChange(ctx, source.id, { action: 'fork', summary: 'Copied this into a new formulation', details: [`New formulation: “${name}”`] }),
+  ])
   return NextResponse.json(created, { status: 201 })
 }

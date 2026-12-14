@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { formulations } from '@/lib/db/schema'
 import { z } from 'zod'
 import { loadProjectForEdit } from '@/lib/tenancy'
+import { logFormulationChange } from '@/lib/formulation-log-server'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -44,5 +45,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })
     .returning()
 
+  await logFormulationChange(ctx, row.id, { action: 'created', summary: 'Created the formulation' })
   return NextResponse.json(row, { status: 201 })
 }
