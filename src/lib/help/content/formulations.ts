@@ -885,7 +885,7 @@ export const formulations: HelpSection = {
     },
     {
       q: 'Can I record pH, temperature and mixing time?',
-      a: 'Yes. Every process step has boxes for start and end time, pH, temperature (°C or °F), time, speed, equipment and notes, plus solids, shear and pressure under the step’s arrow.',
+      a: 'Yes. Every process step has boxes for start and end time, pH, temperature (°C or °F), time, speed, equipment and notes, plus solids and moisture (%), shear and pressure under the step’s arrow. Solids and moisture always add up to 100%, so typing one fills in the other, and a step with any of these filled in stays open.',
     },
   ],
 }

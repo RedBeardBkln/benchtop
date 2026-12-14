@@ -6,8 +6,8 @@ import { GripVertical, Plus, X, Loader2, ChevronDown, ChevronRight } from 'lucid
 import { toast } from 'sonner'
 import type { Equipment, ProcessStepDetail } from '@/lib/types'
 import { hasStepLoss, type LossType, type LossUnit } from '@/lib/process-loss'
-import type { StepParams } from '@/lib/step-measurements'
-import { StepMeasurements } from '@/components/formulations/step-measurements'
+import { hasExtraMeasurements, type StepParams } from '@/lib/step-measurements'
+import { SolidsMoistureFields, StepMeasurements } from '@/components/formulations/step-measurements'
 import { EquipmentManagerDialog } from '@/components/formulations/equipment-manager-dialog'
 import { Term } from '@/components/term'
 
@@ -325,6 +325,11 @@ export function ProcessStepsPanel({
 
   useEffect(() => {
     setOrdered(steps)
+    // Steps with solids, shear or pressure open up (and stay open while you clear them)
+    const withValues = steps.filter(s => hasExtraMeasurements((s.params ?? {}) as StepParams)).map(s => s.id)
+    if (withValues.length > 0) {
+      setExpanded(prev => withValues.every(id => prev.has(id)) ? prev : new Set([...prev, ...withValues]))
+    }
   }, [steps])
 
   // Shared list of equipment any step can pick from. Always treated as stale so it is re-fetched on
@@ -524,8 +529,10 @@ export function ProcessStepsPanel({
           {ordered.map((step, i) => {
             const isBeingDragged = dragKey === step.id
             const isDropTarget = dragOverKey === step.id && dragKey !== step.id
-            const isExpanded = expanded.has(step.id)
             const p = (step.params ?? {}) as StepParams
+            // A step with solids, shear or pressure filled in stays open so the values aren't missed
+            const pinnedOpen = hasExtraMeasurements(p)
+            const isExpanded = pinnedOpen || expanded.has(step.id)
 
             return (
               <div
@@ -557,11 +564,14 @@ export function ProcessStepsPanel({
                   </div>
 
                   <button
-                    onClick={() => toggleExpanded(step.id)}
+                    onClick={() => { if (!pinnedOpen) toggleExpanded(step.id) }}
                     aria-expanded={isExpanded}
+                    aria-disabled={pinnedOpen}
                     aria-label={isExpanded ? 'Hide more measurements' : 'Show more measurements'}
-                    data-tip={isExpanded ? 'Hides solids, shear and pressure' : 'Shows more measurements: solids (%), shear and pressure'}
-                    className="pt-1 text-gray-400 hover:text-gray-600"
+                    data-tip={pinnedOpen
+                      ? 'Stays open while solids, moisture, shear or pressure has a value'
+                      : isExpanded ? 'Hides solids, moisture, shear and pressure' : 'Shows more measurements: solids and moisture (%), shear and pressure'}
+                    className={`pt-1 ${pinnedOpen ? 'text-gray-300 cursor-default' : 'text-gray-400 hover:text-gray-600'}`}
                   >
                     {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                   </button>
@@ -611,9 +621,13 @@ export function ProcessStepsPanel({
                     </div>
 
                     {isExpanded && (
-                      <div className="grid grid-cols-3 gap-2 pt-1 pb-1 max-w-md">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 pb-1 max-w-xl">
+                        <SolidsMoistureFields
+                          savedSolids={p.solids_pct ?? ''}
+                          disabled={isLocked}
+                          onCommit={(v) => patchParams(step.id, { solids_pct: v })}
+                        />
                         {([
-                          ['solids_pct', 'Solids (%)'],
                           ['shear', 'Shear'],
                           ['pressure', 'Pressure'],
                         ] as const).map(([key, label]) => (

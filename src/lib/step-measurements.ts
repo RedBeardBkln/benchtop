@@ -11,7 +11,7 @@ export type StepParams = {
   notes?: string
   // Older / less common fields, still editable under the step's expander
   time_min?: string     // legacy duration in minutes — read as a fallback for `time`
-  solids_pct?: string
+  solids_pct?: string   // moisture % is always 100 − solids, so only solids is stored
   shear?: string
   pressure?: string
 }
@@ -51,6 +51,18 @@ export function stepTime(p: StepParams): string | null {
   return p.time_min ? minutesToTime(p.time_min) : null
 }
 
+/** Solids % and moisture % always add up to 100: each one gives the other ("" when not a number). */
+export function complementPct(raw: string): string {
+  const n = parseFloat(raw)
+  if (!Number.isFinite(n) || n < 0 || n > 100) return ''
+  return trimNumber(100 - n, 2)
+}
+
+/** Whether the step has any of the measurements kept under its expander (so it should stay open) */
+export function hasExtraMeasurements(p: StepParams): boolean {
+  return [p.solids_pct, p.shear, p.pressure].some(v => v != null && v.trim() !== '')
+}
+
 const TIME_OF_DAY_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
 
 /** Why a params patch can't be saved, or null when every value is acceptable. null/'' values mean "clear". */
@@ -67,6 +79,11 @@ export function paramPatchError(patch: Record<string, string | null | undefined>
       case 'temp_c':
         if (!Number.isFinite(num(value))) return 'Temperature must be a number'
         break
+      case 'solids_pct': {
+        const n = num(value)
+        if (!(n >= 0 && n <= 100)) return 'Solids must be a % between 0 and 100'
+        break
+      }
       case 'speed':
         if (!(num(value) >= 0)) return 'Speed must be a number, 0 or greater'
         break
@@ -109,7 +126,9 @@ export function stepMeasurementBoxes(p: StepParams, equipmentName: string | null
     { label: 'Equipment', value: equipmentName ?? '', span: 7 },
   ]
   const extras: Array<[string, string | undefined]> = [
-    ['Solids (%)', p.solids_pct], ['Shear', p.shear], ['Pressure', p.pressure],
+    ['Solids (%)', p.solids_pct],
+    ['Moisture (%)', p.solids_pct ? complementPct(p.solids_pct) || undefined : undefined],
+    ['Shear', p.shear], ['Pressure', p.pressure],
   ]
   for (const [label, value] of extras) if (value) boxes.push({ label, value, span: 4 })
   boxes.push({ label: 'Notes', value: p.notes ?? '', span: 12, tall: true })

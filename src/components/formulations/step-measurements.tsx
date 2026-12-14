@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { Equipment, ProcessStepDetail } from '@/lib/types'
 import {
-  cToF, fToC, normalizeTime, stepTime, trimNumber, type StepParams,
+  complementPct, cToF, fToC, normalizeTime, stepTime, trimNumber, type StepParams,
 } from '@/lib/step-measurements'
 import { TimeSelect } from '@/components/time/time-select'
 
@@ -141,6 +141,63 @@ function TempFields({ savedC, disabled, onCommit }: {
       <Field label="Temp (°F)" className="w-20">
         <input type="number" step="any" value={f} disabled={disabled} onChange={(e) => changeF(e.target.value)} onBlur={commit}
           aria-label="Temperature (°F)" data-tip={disabled ? undefined : 'Type °F or °C and the other fills in. Saved in °C.'} className={INPUT} />
+      </Field>
+    </>
+  )
+}
+
+/**
+ * Solids % and moisture % side by side. They always add up to 100, so typing in either fills the
+ * other; only solids is stored. Saves when you leave either box.
+ */
+export function SolidsMoistureFields({ savedSolids, disabled, onCommit }: {
+  savedSolids: string
+  disabled: boolean
+  onCommit: (solids: string | null) => void
+}) {
+  // Older steps may hold free text such as "25%": show the number in it
+  const parsed = parseFloat(savedSolids)
+  const shown = Number.isFinite(parsed) ? trimNumber(parsed, 2) : ''
+  const [solids, setSolids] = useState(shown)
+  const [moisture, setMoisture] = useState(complementPct(shown))
+  useEffect(() => { setSolids(shown); setMoisture(complementPct(shown)) }, [shown])
+
+  function changeSolids(v: string) {
+    setSolids(v)
+    setMoisture(v.trim() === '' ? '' : complementPct(v))
+  }
+  function changeMoisture(v: string) {
+    setMoisture(v)
+    setSolids(v.trim() === '' ? '' : complementPct(v))
+  }
+  function commit() {
+    const raw = solids.trim()
+    if (raw !== '') {
+      const n = Number(raw)
+      if (!(n >= 0 && n <= 100)) {
+        toast.error('Solids and moisture must each be a % between 0 and 100')
+        setSolids(shown); setMoisture(complementPct(shown))
+        return
+      }
+    }
+    const next = raw === '' ? '' : trimNumber(Number(raw), 2)
+    // Only when the box was changed, so just passing through never rewrites a stored value
+    if (next !== shown) onCommit(next || null)
+  }
+
+  return (
+    <>
+      <Field label="Solids (%)">
+        <input type="number" min="0" max="100" step="any" value={solids} disabled={disabled}
+          onChange={(e) => changeSolids(e.target.value)} onBlur={commit}
+          aria-label="Solids (%)" data-tip={disabled ? undefined : 'Solids and moisture always add up to 100%: type either one and the other fills in.'}
+          className={INPUT} />
+      </Field>
+      <Field label="Moisture (%)">
+        <input type="number" min="0" max="100" step="any" value={moisture} disabled={disabled}
+          onChange={(e) => changeMoisture(e.target.value)} onBlur={commit}
+          aria-label="Moisture (%)" data-tip={disabled ? undefined : 'Moisture and solids always add up to 100%: type either one and the other fills in.'}
+          className={INPUT} />
       </Field>
     </>
   )

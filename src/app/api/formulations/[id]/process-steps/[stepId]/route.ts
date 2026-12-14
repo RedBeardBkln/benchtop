@@ -51,8 +51,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     let merged = sql`coalesce(${processSteps.params}, '{}'::jsonb) || ${JSON.stringify(
       Object.fromEntries(Object.entries(d.params).filter(([, v]) => v)),
     )}::jsonb`
+    // Parenthesized: in Postgres `-` binds tighter than `||`, so without them the key was only
+    // removed from the patch and the stored value survived (a cleared field came back on reload)
     for (const [key, value] of Object.entries(d.params)) {
-      if (!value) merged = sql`${merged} - ${key}::text`
+      if (!value) merged = sql`(${merged}) - ${key}::text`
     }
     updates.params = merged
   }
