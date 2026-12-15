@@ -29,7 +29,9 @@ describe('every API route is gated', () => {
   // form (Turnstile-checked), signup/account checks the session itself (it is for signed-in people
   // with no account, whom requireApi refuses), invitations/accept also checks the session itself
   // (an existing login joining a team may have no workspace, or one whose trial has ended), and a
-  // client data package's view log authenticates by the package link's token.
+  // client data package's view log authenticates by the package link's token. version only says
+  // which build is live (the middleware still requires a session), so people whose trial has
+  // ended still get the reload prompt after a deploy.
   const PUBLIC_ROUTES = new Set([
     'src/app/api/stripe/webhook/route.ts',
     'src/app/api/invitations/redeem/route.ts',
@@ -38,6 +40,7 @@ describe('every API route is gated', () => {
     'src/app/api/signup/account/route.ts',
     'src/app/api/invitations/accept/route.ts',
     'src/app/api/package/[token]/viewed/route.ts',
+    'src/app/api/version/route.ts',
   ])
   // The invoicing connection authenticates by key instead of a session
   const CONNECTION_ROUTES = (file: string) => file.startsWith('src/app/api/connect/')
@@ -203,6 +206,8 @@ describe('environment documentation', () => {
       for (const m of read(f).matchAll(/(?:process\.env|\benv)\.([A-Z][A-Z0-9_]+)/g)) used.add(m[1])
     }
     used.delete('NODE_ENV') // set by Next/Node
+    used.delete('VERCEL_GIT_COMMIT_SHA') // set by Vercel
+    used.delete('NEXT_PUBLIC_BUILD_ID') // set from VERCEL_GIT_COMMIT_SHA in next.config.ts
     const missing = [...used].filter(v => !documented.has(v))
     expect(missing).toEqual([])
     // The Stripe / bypass vars from the plan must be there even if only read via an env param

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, DM_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
+import { UpdateNotice } from '@/components/update-notice'
 import { Providers } from '@/lib/providers'
 import { TooltipLayer } from '@/components/tooltip-layer'
 import { THEME_INIT_SCRIPT } from '@/lib/theme'
@@ -53,6 +54,8 @@ export default function RootLayout({
         {/* Bottom center: top-right sat over the close (X) button of side panels. On phones, above the menu bar. */}
         <Toaster richColors position="bottom-center" mobileOffset={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }} />
         <TooltipLayer />
+        {/* Asks open tabs to reload after a deploy */}
+        <UpdateNotice />
       </body>
     </html>
   )

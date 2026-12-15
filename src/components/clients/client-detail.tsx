@@ -14,6 +14,7 @@ import { AddressFields, Contacts, Field, Section, inputCls, type Contact } from 
 import { Term } from '@/components/term'
 import { ArchiveClientDialog, UnarchiveClientDialog } from './client-archive-dialogs'
 import { ClientPackages } from './client-packages'
+import { useRegisterUnsavedWork } from '@/lib/unsaved-work'
 
 type ClientDetailData = {
   id: string
@@ -175,6 +176,7 @@ function ClientForm({ client }: { client: ClientDetailData }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+  useRegisterUnsavedWork(dirty)
   const readOnly = !client.canEdit
 
   const text = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>

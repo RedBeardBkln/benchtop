@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect } from 'react'
+import { isLeavingOnPurpose, useRegisterUnsavedWork } from '@/lib/unsaved-work'
 
 export const UNSAVED_CHANGES_MESSAGE = 'You have unsaved changes. Leave without saving them?'
 
@@ -10,10 +11,14 @@ export const UNSAVED_CHANGES_MESSAGE = 'You have unsaved changes. Leave without 
  * Returns `confirmLeave()` for navigation done in code (router.push), true when it's OK to go.
  */
 export function useUnsavedChangesWarning(dirty: boolean): () => boolean {
+  useRegisterUnsavedWork(dirty)
+
   useEffect(() => {
     if (!dirty) return
 
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      // Reloading for an update after choosing to drop the changes
+      if (isLeavingOnPurpose()) return
       e.preventDefault()
       e.returnValue = ''
     }

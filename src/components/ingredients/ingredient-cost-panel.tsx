@@ -9,6 +9,7 @@ import { formatMoney, fromPerKg, pricePerKg, resolveIngredientCost, toPerKg } fr
 import type { CostUnit } from '@/lib/preferences'
 import { readErrorMessage } from '@/lib/utils'
 import { Term } from '@/components/term'
+import { useRegisterUnsavedWork } from '@/lib/unsaved-work'
 
 // The Cost tab on an ingredient: a manually entered price ($/kg or $/lb), or one of its supplier
 // prices chosen as the cost. Formulations use whichever resolveIngredientCost picks.
@@ -71,6 +72,7 @@ export function IngredientCostPanel({
   const priceInvalid = parsed != null && !(Number.isFinite(parsed) && parsed > 0)
   const dirty = (parsed == null ? null : +toPerKg(parsed, entryUnit).toFixed(4)) !== (manualPerKg == null ? null : +manualPerKg.toFixed(4))
     || entryUnit !== unit
+  useRegisterUnsavedWork(dirty)
 
   function submitManual(e: React.FormEvent) {
     e.preventDefault()

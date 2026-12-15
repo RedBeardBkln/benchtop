@@ -235,6 +235,10 @@ export const gettingStarted: HelpSection = {
   ],
   faqs: [
     {
+      q: 'Why is Benchtop asking me to reload?',
+      a: 'A new version of Benchtop has been released, and the page you have open is still running the old one. Click `Reload` to switch to the new version. If you have unsaved changes, a banner stays at the top of the screen instead, so you can save first and then reload. If you’re in the middle of something Benchtop can’t see, such as a half-filled form, click `Save my work first`. The prompt comes back after a few minutes, or when you go to another page.',
+    },
+    {
       q: 'What do the words with a dotted underline mean?',
       a: 'They’re Benchtop terms. Hover over one with the mouse, or tap it on a phone or tablet, and a short explanation pops up. Hovering over a button explains what it does.',
     },

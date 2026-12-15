@@ -12,6 +12,7 @@ import { readErrorMessage } from '@/lib/utils'
 import { AddressFields, Contacts, Field, Section, inputCls, type Contact } from '@/components/records/record-fields'
 import { Term } from '@/components/term'
 import { ArchivedBanner } from '@/components/archived-records'
+import { useRegisterUnsavedWork } from '@/lib/unsaved-work'
 
 type SupplierDetailData = {
   id: string
@@ -125,6 +126,7 @@ function SupplierForm({ supplier, canEdit }: { supplier: SupplierDetailData; can
   const [form, setForm] = useState<Form>(initial)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+  useRegisterUnsavedWork(dirty)
   const ro = !canEdit
   const hasLinks = supplier.ingredients.some(i => i.link)
 

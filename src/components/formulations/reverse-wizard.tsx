@@ -17,6 +17,7 @@ import { UsdaSearchDialog } from '@/components/ingredients/usda-search-dialog'
 import { MANUAL_NUTRIENTS, NewLibraryIngredientPanel } from '@/components/formulations/new-library-ingredient-panel'
 import { Term } from '@/components/term'
 import { BeakerLoader, BeakerWait } from '@/components/beaker-loader'
+import { useRegisterUnsavedWork } from '@/lib/unsaved-work'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -1380,6 +1381,7 @@ export function ReverseWizard({
   }
   const currentSnapshot = JSON.stringify(buildDraft())
   const hasUnsavedProgress = step !== 'entry' && currentSnapshot !== savedSnapshotRef.current
+  useRegisterUnsavedWork(hasUnsavedProgress)
 
   useEffect(() => {
     if (!markSavedOnRenderRef.current) return
