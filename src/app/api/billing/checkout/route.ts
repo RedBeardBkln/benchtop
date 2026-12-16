@@ -77,6 +77,13 @@ export async function POST(req: NextRequest) {
       customer: customerId ?? undefined,
       line_items: lineItems,
       client_reference_id: ctx.account.id,
+      // Stripe Tax works out sales tax / VAT from the billing address; it stays on the subscription for renewals.
+      // Business customers can enter a VAT/GST ID so cross-border B2B sales are reverse-charged.
+      automatic_tax: { enabled: true },
+      billing_address_collection: 'required',
+      tax_id_collection: { enabled: true },
+      // The customer already exists, so save the address and business name entered at checkout back to it
+      customer_update: { address: 'auto', name: 'auto' },
       // Subscribing during the free trial or free period: no charge until it ends
       subscription_data: {
         metadata: { account_id: ctx.account.id },
